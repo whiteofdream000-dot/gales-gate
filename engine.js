@@ -77,7 +77,7 @@ function drawCard(){
   s.cards.push(k); if(!codex.tarot.includes(k)) codex.tarot.push(k);
   const c=TAROT[k]; c.fn(); pic(`card:${c.img}:${c.nm}`); return c;
 }
-const API = {aiOn:()=>aiOn(),openChat:()=>openChat(),feedAll:()=>FEED,mood,trust,rt:()=>s.rtrust||0,has,fl,flag,gain,lose,hp,maxhp,orb,gold,appr,join,leave,note,drawCard,pic,S:()=>s,cnt:x=>s.tags[x]||0,seen:id=>s.seen.includes(id),ap:w=>s.appr[w]||0};
+const API = {warn:t=>fx.push(['down',t,1]),aiOn:()=>aiOn(),openChat:()=>openChat(),feedAll:()=>FEED,mood,trust,rt:()=>s.rtrust||0,has,fl,flag,gain,lose,hp,maxhp,orb,gold,appr,join,leave,note,drawCard,pic,S:()=>s,cnt:x=>s.tags[x]||0,seen:id=>s.seen.includes(id),ap:w=>s.appr[w]||0};
 
 /* ---------- load acts ---------- */
 const SLOTS=[['hand','무기'],['armor','갑옷'],['ring','반지'],['charm','장신구']];
@@ -160,6 +160,7 @@ function choose(i){
   if(!nx){
     if(!s.seen.includes(e.id)) s.seen.push(e.id);
     s.last[e.id]=s.steps; if(!e.noProg){ s.prog++; s.steps++ }
+    if(!e.noTick&&!e.noProg&&A().onStep) A().onStep();
     if(!e.noTick&&!e.noProg){ const iv=(A().hunger||6)+(has('미스트라의 메아리')?2:0)+eqSum('hunger')+Object.entries(HUNGERB).reduce((a,[k,v])=>a+(has(k)?v:0),0); if(s.steps%iv===0){ fx.push(['down','오브가 굶주린다']); orb(1) } }
   }
   let dead=null;
@@ -343,8 +344,9 @@ function render(){
       after=()=>$('#again').onclick=newGame;
     } else {
       const nextAct=ACTS[s.act+1];
-      const ls=s.endLines;
-      html=`<div class="page"><figure class="fig in">${scene('camp')}</figure><p class="loc">〈${s.act}막 종료 · ${s.ending}〉</p><div class="story">${PH(ls.join('\n\n'))}</div>${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈게일의 일기〉</p><div class="story diary">${PH(s.diary[s.act])}</div>`:''}
+      const ls=s.endLines||[], keyI=new Set([0,ls.length-2,ls.length-1]); ls.forEach((l,i)=>{ if(/관계 ·/.test(l)) keyI.add(i) });
+      const keyL=ls.filter((l,i)=>keyI.has(i)), moreL=ls.filter((l,i)=>!keyI.has(i));
+      html=`<div class="page"><figure class="fig in">${scene('camp')}</figure><p class="loc">〈${s.act}막 종료 · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>이번 막에 있었던 일 ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈게일의 일기〉</p><div class="story diary">${PH(s.diary[s.act])}</div>`:''}
       <div class="fx"><div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
       <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?'<button class="ch go" id="diary">게일의 일기를 펼친다</button>':''}<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button><button class="ch go" id="again">새 회차 시작</button></div>`;
       after=()=>{ $('#again').onclick=newGame; const dy=$('#diary'); if(dy) dy.onclick=writeDiary; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };

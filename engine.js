@@ -190,9 +190,8 @@ function cont(){
 }
 function actEnd(){
   const r=A().end(); if(A().endx){ const x=A().endx.flatMap(f=>f()); r.lines.splice(Math.max(0,r.lines.length-2),0,...x) }
-  s.phase='end'; s.ending=r.title; s.endLines=r.lines;
-  const key=`${s.act}막 · ${r.title}`;
-  if(!A().wip&&!codex.endings.includes(key)) codex.endings.push(key);
+  s.phase='end'; s.ending=r.title; s.endLines=r.lines; s.endImg=r.img||null;
+  for(const key of (r.keys||[`${s.act}막 · ${r.title}`])) if(!A().wip&&!codex.endings.includes(key)) codex.endings.push(key);
   animate=true; save(); render();
 }
 function newGame(){
@@ -344,11 +343,11 @@ function render(){
       after=()=>$('#again').onclick=newGame;
     } else {
       const nextAct=ACTS[s.act+1];
-      const ls=s.endLines||[], keyI=new Set([0,ls.length-2,ls.length-1]); ls.forEach((l,i)=>{ if(/관계 ·/.test(l)) keyI.add(i) });
+      const fin=!!A().final, ls=s.endLines||[], keyI=new Set([0,ls.length-2,ls.length-1]); if(fin){ keyI.delete(ls.length-2); const h=ls.findIndex(l=>/여섯 달 뒤/.test(l)); if(h>=0){keyI.add(h);keyI.add(h+1);if(/히든 ·/.test(ls.join('\n')))keyI.add(h+2)} } ls.forEach((l,i)=>{ if(/^(관계|세계|게일|히든) ·/.test(l)) keyI.add(i) });
       const keyL=ls.filter((l,i)=>keyI.has(i)), moreL=ls.filter((l,i)=>!keyI.has(i));
-      html=`<div class="page"><figure class="fig in">${scene('camp')}</figure><p class="loc">〈${s.act}막 종료 · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>이번 막에 있었던 일 ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈게일의 일기〉</p><div class="story diary">${diaryHTML(s.diary[s.act])}</div>${aiOn()?'<button class="rewrite" id="diary">일기 다시 쓰기</button>':''}`:''}
+      html=`<div class="page"><figure class="fig in">${scene(s.endImg||'camp')}</figure><p class="loc">〈${fin?'최종장':s.act+'막 종료'} · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>${fin?'그 밖의 이야기':'이번 막에 있었던 일'} ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈${fin?'게일의 후일담':'게일의 일기'}〉</p><div class="story diary">${diaryHTML(s.diary[s.act])}</div>${aiOn()?'<button class="rewrite" id="diary">일기 다시 쓰기</button>':''}`:''}
       <div class="fx"><div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
-      <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?'<button class="ch go" id="diary">게일의 일기를 펼친다</button>':''}<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button><button class="ch go" id="again">새 회차 시작</button></div>`;
+      <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?`<button class="ch go" id="diary">${fin?'여섯 달 뒤, 게일의 후일담':'게일의 일기를 펼친다'}</button>`:''}${fin?'':`<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button>`}<button class="ch go" id="again">새 회차 시작</button></div>`;
       after=()=>{ $('#again').onclick=newGame; const dy=$('#diary'); if(dy) dy.onclick=writeDiary; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
     }
     m.innerHTML=html+'<div class="tailpad"></div>'; after(); scrollTo(0,0);
@@ -564,19 +563,19 @@ async function chatEnd(){
 }
 function composeDiary(t){
   const where=(s.log.slice().reverse().find(b=>b.loc)||{}).loc||A().name;
-  const day={1:'엘레인트 9일',2:'엘레인트 21일',3:'마르페노스 2일'}[s.act]||'어느 날';
+  const day={1:'엘레인트 9일',2:'엘레인트 21일',3:'미르툴 14일'}[s.act]||'어느 날';
   let L=String(t).replace(/\r/g,'').split(/\n/).map(x=>x.trim());
   L=L.filter(x=>!/^[—-]\s?G\.?$/.test(x));
   const psI=L.findIndex(x=>/^P\.?\s?S/i.test(x));
   const body=(psI<0?L:L.slice(0,psI)).join('\n').trim(), ps=psI<0?'':L.slice(psI).filter(Boolean).join('\n');
-  return `데일력 1492년, ${day} 밤 · ${where.split('·').pop().trim()}\n\n${body}\n\n— G.${ps?'\n\n'+ps:''}`;
+  return `데일력 ${A().final?1493:1492}년, ${day} 밤 · ${where.split('·').pop().trim()}\n\n${body}\n\n— G.${ps?'\n\n'+ps:''}`;
 }
 function diaryHTML(t){ const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean); return L.map((l,i)=>{ const e=esc(l); if(i===0&&/년|일|밤|DR/.test(l)) return `<p class="ddate">${e}</p>`; if(/^P\.?\s?P?\.?\s?S/i.test(l)) return `<p class="dps">${e}</p>`; if(/^[—-]\s?G/.test(l)) return `<p class="dsign">${e}</p>`; return `<p>${e}</p>` }).join('') }
 async function writeDiary(){
   const btn=$('#diary'); if(btn){btn.disabled=true;btn.textContent='게일이 일기를 쓰는 중…'}
   const seenT=[...new Set(s.seen.map(id=>{const e=byId(id);return e&&e.t}).filter(Boolean))].slice(-14);
   const inst=`너는 발더스 게이트 3의 게일이다. 워터딥의 위저드, 미스트라의 옛 연인, 가슴에 굶주린 오브를 품었다. 말이 많고 박식하며 위트 있고 자조적이다. 타라는 그의 트레심 고양이다.
-지금 막 하나를 마친 밤, 일기를 쓴다. 한국어, 1인칭, 일기체. 본문 400~600자. 아래 기록에 있는 사건과 사람만 쓰고 지어내지 마라. 아스타리온 이야기가 있으면 관계 단계에 맞는 수위로만.
+${A().final?'모든 것이 끝나고 여섯 달 뒤, 위더스의 잔치가 끝난 밤에 지난 여정과 지금의 삶을 돌아보는 후일담 일기를 쓴다. 엔딩(세계/게일/관계)에 맞는 현재 상황을 반영하라. 게일이 희생됐거나 신이 됐다면 그 상태에 맞는 목소리로(희생이면 타라가 대신 쓴 편지로 해도 좋다).':'지금 막 하나를 마친 밤, 일기를 쓴다.'} 한국어, 1인칭, 일기체. 본문 400~600자. 아래 기록에 있는 사건과 사람만 쓰고 지어내지 마라. 아스타리온 이야기가 있으면 관계 단계에 맞는 수위로만.
 형식: 날짜와 서명은 쓰지 마라(따로 붙는다). 본문은 여러 문단, 마지막 문단은 다음 여정에 대한 짧은 각오.
 본문이 끝나면 빈 줄 하나 뒤에 반드시 "P.S."로 시작하는 추신을 한두 줄 써라. 타라, 아스타리온, 동료, 혹은 사소하고 우스운 일에 대해. 원하면 "P.P.S."를 하나 더.
 마크다운, 따옴표로 감싸기, 제목은 쓰지 마라.`;

@@ -1,0 +1,536 @@
+/* 게일의 오디세이 — 엔진. 막별 내용은 act1.js, act2.js ...에서 GALE_ACTS에 등록한다.
+   이벤트 = 여러 페이지(노드)로 된 장면. 선택지의 go가 다음 노드를 가리키면 장면이 이어지고, 없으면 장면이 끝난다. */
+{
+const TAROT = [
+  {n:'0',nm:'바보',img:'the_fool',ef:'행운 · 금화 +80',fn:()=>{gain('행운');gold(80)},story:`바보. 절벽 끝에서 한 발을 내딛는 여행자의 카드예요.\n\n어린 당신은 겁이 없었어요. 열두 살에 블랙스태프의 금지된 서고에 몰래 들어갔다가, 하필 그날 서고 관리인이 낮잠을 잤죠. 그 뒤로도 당신은 늘 그랬어요. 아슬아슬하게, 그런데 어쩐지 매번 살아남았죠.`},
+  {n:'I',nm:'마법사',img:'the_magician',ef:'마법적 재능',fn:()=>gain('마법적 재능'),story:`마법사. 하늘과 땅 사이에서 위브를 손에 쥔 자의 카드예요.\n\n열 살 때였죠. 당신은 처음으로 위브를 ‘만졌어요’. 책에서 배운 게 아니었어요. 그냥, 손을 뻗었더니 거기 있었죠. 워터딥의 대마법사들이 당신을 신동이라 불렀어요. 그 말이 틀리지 않았고요.`},
+  {n:'II',nm:'여사제',img:'the_high_priestess',ef:'강력한 직감',fn:()=>gain('강력한 직감'),story:`여사제. 장막 너머를 보는 자의 카드예요.\n\n당신은 늘 남들보다 먼저 알아챘어요. 시험장의 함정, 친구의 거짓말, 스승의 실망. 설명할 수는 없지만 틀린 적은 거의 없었죠. 딱 한 번만 빼고요. 그 한 번이 지금 당신 가슴에 박혀 있지만요.`},
+  {n:'III',nm:'여황제',img:'the_empress',ef:'약초학 · 버섯 2',fn:()=>{gain('약초학');gain('버섯',2)},story:`여황제. 꽃과 열매 사이에 앉은 여인의 카드예요.
+
+탑 정원의 약초밭을 기억해요? 오브가 잠잠한 날이면 당신은 흙을 만졌어요. 어떤 잎이 열을 내리고 어떤 뿌리가 독인지, 책이 아니라 손으로 배웠죠. 그 손은 아직 기억하고 있어요.`},
+  {n:'IV',nm:'황제',img:'the_emperor',ef:'야망 · 금화 +40',fn:()=>{gain('야망');gold(40)},story:`황제. 돌 왕좌에 앉은 자의 카드예요.
+
+블랙스태프 탑의 높은 창문에서 워터딥을 내려다보던 소년을 기억해요. 저 도시가 언젠가 당신 이름을 알게 될 거라고 믿었죠. 그 믿음은 꺾였지만, 뿌리까지 뽑히지는 않았어요.`},
+  {n:'V',nm:'교황',img:'the_hierophant',ef:'미스트라의 메아리',fn:()=>gain('미스트라의 메아리'),story:`교황. 신과 사람 사이에 선 자의 카드예요.
+
+여신은 등을 돌렸어요. 그런데도 당신은 매일 밤 일곱 개의 별을 향해 짧은 기도를 했죠. 아무 대답이 없어도요. 그 기도가 완전히 헛되지는 않았던 모양이에요. 오브의 허기가 조금 느려졌으니까.`},
+  {n:'VI',nm:'연인',img:'the_lovers',ef:'낭만주의자',fn:()=>gain('낭만주의자'),story:`연인. 서로를 향해 손을 뻗는 두 사람의 카드예요.\n\n당신은 여신을 사랑했어요. 시를 썼고, 별을 엮어 꽃을 만들었고, 밤새 위브의 노래를 함께 들었죠. 어리석을 만큼 진심이었어요. 그 진심은 아직 당신 안 어딘가에 남아 있고요.`},
+  {n:'VII',nm:'전차',img:'the_chariot',ef:'강인함',fn:()=>gain('강인함'),story:`전차. 두 마리 짐승을 한 손에 쥐고 달리는 자의 카드예요.
+
+오브가 처음 폭주하려던 날, 당신은 무릎을 꿇지 않았어요. 이를 악물고, 위브를 붙들고, 끝까지 버텼죠. 그런 사람은 한 번쯤 쓰러지기 직전에도 다시 일어서요.`},
+  {n:'VIII',nm:'힘',img:'strength',ef:'동물 교감 · 산딸기 2',fn:()=>{gain('동물 교감');gain('산딸기',2)},story:`힘. 사자의 입을 맨손으로 다무는 여인의 카드예요.\n\n탑에 혼자 지내는 동안 당신의 말동무는 창가의 새들이었어요. 처음엔 장난이었는데, 어느 날 새들이 정말로 대답하기 시작했죠. 타라는 지금도 그 일로 조금 질투해요.`},
+  {n:'IX',nm:'은둔자',img:'the_hermit',ef:'고대 네더릴 지식',fn:()=>gain('고대 네더릴 지식'),story:`은둔자. 등불 하나를 들고 홀로 걷는 자의 카드예요.\n\n탑에 틀어박힌 그 1년 동안, 당신은 잠들지 못하는 밤마다 네더릴의 고문서를 읽었어요. 오브를 고칠 방법을 찾으려고요. 방법은 못 찾았지만, 잊힌 제국의 문자는 이제 모국어처럼 읽히죠.`},
+  {n:'X',nm:'운명의 수레바퀴',img:'wheel_of_fortune',ef:'교활함 · 금화 +30',fn:()=>{gain('교활함');gold(30)},story:`운명의 수레바퀴. 돌고 도는 운명의 카드예요.\n\n학원 시절 당신은 카드 게임에서 진 적이 없었어요. 운이 아니었죠. 상대의 손이 떨리는 순간, 눈이 깜빡이는 순간을 당신은 다 보고 있었으니까요. 그 버릇은 아직 남아 있어요.`},
+  {n:'XI',nm:'정의',img:'justice',ef:'강력한 직감 · 금화 +20',fn:()=>{gain('강력한 직감');gold(20)},story:`정의. 저울과 칼을 든 자의 카드예요.
+
+학원 시절 당신은 시험관이었어요. 누가 주문서를 베꼈는지, 누가 실력으로 풀었는지 단번에 알아봤죠. 공정했고, 조금 깐깐했어요. 그 눈은 지금도 거짓말을 잘 골라내요.`},
+  {n:'XII',nm:'매달린 사람',img:'the_hanged_man',ef:'고대 네더릴 지식 · 위브의 축복',fn:()=>{gain('고대 네더릴 지식');gain('위브의 축복')},story:`매달린 사람. 거꾸로 매달려 세상을 다르게 보는 자의 카드예요.
+
+오브가 박힌 뒤로 당신은 세상을 거꾸로 보게 됐어요. 고통 속에서만 보이는 것들이 있었죠. 잊힌 제국의 문자, 그리고 위브의 가장 깊은 결. 비싼 수업료였지만, 배운 건 진짜예요.`},
+  {n:'XIII',nm:'죽음',img:'death',ef:'사령술',fn:()=>gain('사령술'),story:`죽음. 끝이자 시작의 카드예요.\n\n오브를 달래기 위해 당신은 죽은 마법사들의 유품을 모았어요. 그러다 보니 유품의 주인들과 대화하는 법까지 익히게 됐죠. 워터딥의 점잖은 동료들은 그 사실을 몰라요. 몰라야 하고요.`},
+  {n:'XIV',nm:'절제',img:'temperance',ef:'요리 실력 · 치유 물약',fn:()=>{gain('요리 실력');gain('치유 물약')},story:`절제. 두 잔 사이로 물을 옮겨 붓는 천사의 카드예요.
+
+마법도 요리도 결국 균형이라고, 당신은 늘 말했죠. 소금 한 꼬집, 마력 한 줄기. 넘치지도 모자라지도 않게. 그 감각은 냄비 앞에서도, 상처 앞에서도 쓸모가 있어요.`},
+  {n:'XV',nm:'악마',img:'the_devil',ef:'야망 · 금화 +50 · 오브 +1',fn:()=>{gain('야망');gold(50);orb(1)},story:`악마. 사슬에 묶인 채 웃는 자의 카드예요.\n\n솔직해져 봐요. 당신은 여신의 연인으로 만족하지 않았어요. 여신 곁이 아니라, 여신과 나란히 서고 싶었죠. 그 마음이 당신을 여기까지 데려왔어요. 그리고 그 마음은 아직 사라지지 않았고요.`},
+  {n:'XVI',nm:'탑',img:'the_tower',ef:'위브의 축복 · 오브 +1',fn:()=>{gain('위브의 축복');orb(1)},story:`탑. 번개에 맞아 무너지는 탑의 카드예요.\n\n그날, 당신의 세계는 무너졌어요. 그런데 이상하죠. 무너진 잔해 속에서도 위브는 당신을 놓지 않았어요. 여신이 등을 돌린 뒤에도, 마법은 여전히 당신 손끝에서 노래해요. 대가로 오브는 조금 더 굶주려졌지만요.`},
+  {n:'XVII',nm:'별',img:'the_star',ef:'강인함 · 치유 물약',fn:()=>{gain('강인함');gain('치유 물약')},story:`별. 폐허 위로 쏟아지는 희망의 카드예요.\n\n가장 어두웠던 밤을 기억해요? 오브가 처음 폭주하려던 밤. 그때 창문으로 은빛 날개 하나가 날아들었죠. 타라. 그 작은 트레심이 당신을 붙잡아 줬어요. 그날부터 당신은 쉽게 쓰러지지 않게 됐어요. 한 번쯤은, 쓰러지기 직전에 버텨 낼 수 있을 거예요.`},
+  {n:'XVIII',nm:'달',img:'the_moon',ef:'교활함',fn:()=>gain('교활함'),story:`달. 물 위로 흔들리는 달빛의 카드예요.
+
+탑에 틀어박힌 1년 동안, 찾아오는 사람들에게 당신은 늘 괜찮다고 말했어요. 웃으면서, 농담을 섞어서. 아무도 눈치채지 못했죠. 진실을 감추는 데 당신은 생각보다 능숙해요.`},
+  {n:'XIX',nm:'태양',img:'the_sun',ef:'요리 실력 · 산딸기 2',fn:()=>{gain('요리 실력');gain('산딸기',2)},story:`태양. 아이가 웃으며 말을 타는 카드예요.\n\n어머니의 부엌을 기억해요? 마법 학원보다 먼저 당신을 가르친 곳이에요. 양파를 써는 법, 불을 다루는 법, 수프에 마지막 한 꼬집을 넣는 법. 탑에 혼자 있던 1년 동안 당신을 살린 것도 결국 그 부엌의 기억이었죠.`},
+  {n:'XX',nm:'심판',img:'judgement',ef:'위브의 축복',fn:()=>gain('위브의 축복'),story:`심판. 나팔 소리에 다시 깨어나는 자들의 카드예요.
+
+모든 걸 잃었다고 생각한 밤에도, 손끝에서 작은 불꽃 하나는 꺼지지 않았어요. 위브는 당신을 심판하지 않았어요. 아직 당신을 부르고 있죠.`},
+  {n:'XXI',nm:'세계',img:'the_world',ef:'행운 · 마법적 재능',fn:()=>{gain('행운');gain('마법적 재능')},story:`세계. 월계관 안에서 춤추는 자의 카드예요.
+
+당신 안에는 아직 끝나지 않은 이야기가 있어요. 재능도, 운도, 다 갖춘 채로요. 문제는 그걸로 무엇을 하느냐겠죠. 세계는 넓고, 길은 아직 많아요.`}
+];
+
+/* ---------- state ---------- */
+let s=null, codex, ui={sheet:null,tab:'all',sel:null,confirm:false}, fx=[], animate=false, lastStats=null;
+const fresh = () => ({v:6,equip:{},act:1,hp:3,maxHp:3,orb:0,gold:40,tags:{'위저드':1,'치유 물약':1},party:['타라'],appr:{'타라':10},flags:{},rtrust:0,rstage:0,prog:0,steps:0,page:0,seen:[],last:{},cur:null,phase:'title',view:null,log:[],recent:[],cards:[],flipped:[false,false]});
+
+/* ---------- API given to act files ---------- */
+const has = x => s.party.includes(x) || (s.tags[x]||0) > 0;
+const fl = k => s.flags[k];
+const flag = (k,v=true) => { s.flags[k]=v };
+function gain(x,n=1){s.tags[x]=(s.tags[x]||0)+n; fx.push(['up',`+ ${x}${n>1?' ×'+n:''}`,1]); s.recent=[x,...s.recent.filter(r=>r!==x)].slice(0,4); if(x==='저주'){s.maxHp--; s.hp=Math.min(s.hp,s.maxHp)}}
+function lose(x,n=1){if(!s.tags[x])return; s.tags[x]=Math.max(0,s.tags[x]-n); if(!s.tags[x]){delete s.tags[x]; s.recent=s.recent.filter(r=>r!==x); if(Object.values(EQ()).includes(x)) unequip(EQUIP[x].slot)} fx.push(['down',`− ${x}`])}
+const half=n=>Math.sign(n)*Math.ceil(Math.abs(n)/2);
+function hp(n,raw){ if(!raw) n=n>0?half(n):(n<=-9?-9:n<=-4?-2:-1); const b=s.hp; s.hp=Math.max(0,Math.min(s.maxHp,s.hp+n)); if(s.hp!==b) fx.push([n>0?'up':'down',`체력 ${n>0?'+':''}${s.hp-b}`])}
+function maxhp(n){s.maxHp=Math.max(1,s.maxHp+n); s.hp=Math.min(s.maxHp,s.hp+Math.max(0,n)); fx.push([n>0?'up':'down',`최대 체력 ${n>0?'+':''}${n}`,n>0?1:0])}
+const ORB_MAX=3;
+function orb(n,raw){ if(!raw) n=half(n); const b=s.orb; s.orb=Math.max(0,Math.min(ORB_MAX,s.orb+n)); if(s.orb!==b) fx.push([n>0?'down':'up',`오브 불안정 ${n>0?'+':''}${s.orb-b}`])}
+function gold(n){s.gold=Math.max(0,s.gold+n); fx.push([n>0?'up':'down',`금화 ${n>0?'+':''}${n}`])}
+function appr(w,n){if(!s.party.includes(w))return; const lv=ROM&&w===ROM.who; const d=n*2; const b=s.appr[w]||0; s.appr[w]=Math.max(0,Math.min(100,b+d)); const r=s.appr[w]-b; if(lv&&n) s.astMood=n>=3?'blush':n>0?'smile':'angry'; if(r) fx.push([r>0?'up':'down',`${w} ${lv?'호감':'신뢰도'} ${r>0?'+':''}${r}`])}
+function trust(n){ if(!ROM||!s.party.includes(ROM.who)) return; const b=s.rtrust||0; s.rtrust=Math.max(0,Math.min(100,b+n*2)); const r=s.rtrust-b; if(r) fx.push([r>0?'up':'down',`${ROM.who} 신뢰 ${r>0?'+':''}${r}`]) }
+const mood=m=>{ s.astMood=m };
+let ROM=null;
+function join(w){if(s.party.includes(w))return; s.party.push(w); s.appr[w]=s.appr[w]||0; fx.push(['up',`${w} 합류`,1])}
+function leave(w){if(!s.party.includes(w))return; s.party=s.party.filter(p=>p!==w); fx.push(['down',`${w} 떠남`])}
+const note = t => fx.push(['',t]);
+let pendingImg=null;
+const pic = x => { pendingImg=x };
+function drawCard(){
+  const left=[...TAROT.keys()].filter(k=>!s.cards.includes(k));
+  const k=left[Math.floor(Math.random()*left.length)];
+  s.cards.push(k); if(!codex.tarot.includes(k)) codex.tarot.push(k);
+  const c=TAROT[k]; c.fn(); pic(`card:${c.img}:${c.nm}`); return c;
+}
+const API = {aiOn:()=>aiOn(),openChat:()=>openChat(),feedAll:()=>FEED,mood,trust,rt:()=>s.rtrust||0,has,fl,flag,gain,lose,hp,maxhp,orb,gold,appr,join,leave,note,drawCard,pic,S:()=>s,cnt:x=>s.tags[x]||0,seen:id=>s.seen.includes(id),ap:w=>s.appr[w]||0};
+
+/* ---------- load acts ---------- */
+const SLOTS=[['hand','무기'],['armor','갑옷'],['ring','반지'],['charm','장신구']];
+const EQ=()=>s.equip||(s.equip={});
+const eqSum=f=>Object.values(EQ()).reduce((a,k)=>a+((EQUIP[k]||{})[f]||0),0);
+function unequip(slot){ const k=EQ()[slot]; if(!k) return; delete EQ()[slot]; const m=(EQUIP[k]||{}).maxHp||0; if(m){ s.maxHp-=m; s.hp=Math.max(1,Math.min(s.hp,s.maxHp)) } }
+function equip(k){ const E=EQUIP[k]; if(!E||!s.tags[k]) return; unequip(E.slot); EQ()[E.slot]=k; if(E.maxHp){ s.maxHp+=E.maxHp } }
+const trustBonus=w=>{const a=s.appr[w]||0; return a>=45?2:a>=20?1:0};
+const GUARD={'카를라크':'카를라크가 당신 앞을 막아섰다. 엔진이 굉음을 냈다. “이번 한 번만이야, 위저드!”',
+ '섀도하트':'섀도하트의 기도가 꺼져 가던 숨을 붙잡았다. “...죽지 마. 아직 할 이야기가 남았잖아.”',
+ '레이젤':'레이젤의 칼이 당신을 향하던 일격을 쳐냈다. “이스틱이 여기서 죽으면 내 체면이 뭐가 되나.”',
+ '윌':'윌이 당신을 끌어안고 굴렀다. 대신 맞은 그의 등에서 피가 흘렀다. “영웅은... 친구를 버리지 않아.”',
+ '할신':'곰으로 변한 할신이 당신을 등에 태우고 내달렸다. “아직이야, 게일. 아직 숲이 너를 놓지 않았네.”',
+ '아스타리온':'아스타리온이 당신을 끌어당겼다. 칼날이 대신 그의 팔을 그었다. “다시는... 다시는 내 앞에서 죽지 마.”'};
+const HUNGERB={'자연의 고요':1};
+const ACTS = {};
+for(const f of (window.GALE_ACTS||[])){ const a=f(API);
+  if(a.extend && ACTS[a.extend]){ const b=ACTS[a.extend]; b.events.push(...a.events); b.len+=a.addLen||0; b.endCount=(b.endingCount||0); b.endx=(b.endx||[]).concat(a.end?[a.end]:[]); if(a.part) b.part=a.part; for(const k of ['kinds','desc','feed','mates','dice','uses','equip']) if(a[k]) b[k]=Object.assign({},b[k]||{},a[k]); continue }
+  ACTS[a.num]=a }
+const KIND={}, DESC={}, FEED={}, MATES={}, DICE={}, USES={}, EQUIP={}; const ONESHOT=['가면의 힘','레이젤의 일격'];
+for(const a of Object.values(ACTS)){ if(a.romance) ROM=a.romance; Object.assign(KIND,a.kinds); Object.assign(DESC,a.desc); Object.assign(FEED,a.feed||{}); Object.assign(MATES,a.mates||{}); Object.assign(DICE,a.dice||{}); Object.assign(USES,a.uses||{}); Object.assign(EQUIP,a.equip||{}) }
+const ALL_EV = Object.values(ACTS).flatMap(a=>a.events.filter(e=>!e.filler));
+const A = () => ACTS[s.act];
+const byId = id => A().events.find(e=>e.id===id);
+const nodeOf = (e,k) => k==='start' ? e : e.nodes[k];
+
+function load(){ try{codex=JSON.parse(localStorage.getItem('gale-codex'))}catch(e){} codex = codex || {events:[],tarot:[],endings:[],runs:0,deaths:0} }
+function savedRun(){ try{const r=JSON.parse(localStorage.getItem('gale-run')); return r&&r.v===6&&['event','tarot','end'].includes(r.phase)?r:null}catch(e){return null} }
+function save(){ try{localStorage.setItem('gale-codex',JSON.stringify(codex)); if(s) localStorage.setItem('gale-run',JSON.stringify(s))}catch(e){} }
+
+/* ---------- flow ---------- */
+const wOf = e => typeof e.w==='function'?e.w():(e.w??1);
+function pick(){
+  const evs=A().events;
+  const part=A().part?A().part():'main', inPart=e=>e.part==='*'||(e.part||'main')===part;
+  const m=evs.find(e=>e.at!==undefined && s.prog>=e.at && !s.seen.includes(e.id) && inPart(e) && (!e.cond||e.cond()));
+  if(m) return m;
+  const pool=evs.filter(e=>{
+    if(e.at!==undefined || e.filler || e.id===s.cur || !inPart(e)) return false;
+    if(e.rep){ if(s.steps-(s.last[e.id]??-99) < e.rep) return false }
+    else if(s.seen.includes(e.id)) return false;
+    return !e.cond || e.cond();
+  }).map(e=>[e,wOf(e)]).filter(x=>x[1]>0);
+  if(!pool.length) return evs.find(e=>e.filler);
+  let r=Math.random()*pool.reduce((a,x)=>a+x[1],0);
+  for(const [e,w] of pool){ if((r-=w)<=0) return e }
+  return pool[0][0];
+}
+function pushBlock(b){ if(b.img){ const prev=[...s.log].reverse().find(x=>x.img); if(prev&&prev.img===b.img) b.img=null } s.page++; b.pg=s.page; s.log.push(b); if(s.log.length>8) s.log=s.log.slice(-8) }
+function go(){
+  if(s.prog>=A().len){ actEnd(); return }
+  const e=pick(); s.cur=e.id;
+  if(!codex.events.includes(e.id)) codex.events.push(e.id);
+  pendingImg=null; const t0=e.text();
+  pushBlock({title:e.t,loc:e.loc,img:pendingImg||e.sc,pre:null,fx:[],roll:null,text:t0}); pendingImg=null;
+  s.view={node:'start',dead:null};
+  s.phase='event'; animate=true; save(); render();
+}
+const choicesOf = n => typeof n.ch==='function' ? n.ch() : (n.ch||[]);
+const reqs = c => c.req ? [].concat(c.req) : [];
+const usable = c => reqs(c).every(has) && (!c.need || c.need()) && (!c.ok || c.ok());
+const bonusOf = c => c.dice.b.filter(has);
+const dcOf = c => typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc;
+
+function choose(i){
+  const e=byId(s.cur), n=nodeOf(e,s.view.node), c=choicesOf(n)[i];
+  if(!c || !usable(c)) return;
+  fx=[]; pendingImg=null; let ok=true, roll=null;
+  if(c.dice){
+    const d=1+Math.floor(Math.random()*20), bon=bonusOf(c), extra=Object.entries(DICE).filter(([k])=>has(k)).concat(Object.values(EQ()).filter(k=>(EQUIP[k]||{}).dice).map(k=>[k,EQUIP[k].dice]));
+    const tb=bon.filter(k=>MATES[k]&&k!=='타라').map(k=>[k+' 신뢰',trustBonus(k)]).filter(x=>x[1]>0); extra.push(...tb);
+    const mod=bon.length*3+extra.reduce((a,[,v])=>a+v,0), dc=dcOf(c);
+    ok = d===20 || (d!==1 && d+mod>=dc);
+    roll={d,mod,dc,ok,bon:bon.concat(extra.map(([k])=>k))};
+    for(const k of ONESHOT) if(has(k)){ s.tags[k]=0; delete s.tags[k]; fx.push(['down',`${k} 소진`]) }
+  }
+  let text=c.run?c.run(ok):'';
+  let nx=typeof c.go==='function'?c.go(ok):c.go;
+  if(nx && !e.nodes[nx]) nx=null;
+  if(!nx){
+    if(!s.seen.includes(e.id)) s.seen.push(e.id);
+    s.last[e.id]=s.steps; if(!e.noProg){ s.prog++; s.steps++ }
+    if(!e.noTick&&!e.noProg){ const iv=(A().hunger||6)+(has('미스트라의 메아리')?2:0)+eqSum('hunger')+Object.entries(HUNGERB).reduce((a,[k,v])=>a+(has(k)?v:0),0); if(s.steps%iv===0){ fx.push(['down','오브가 굶주린다']); orb(1) } }
+  }
+  let dead=null;
+  if(s.orb>=ORB_MAX){
+    const food=Object.keys(s.tags).filter(k=>FEED[k]);
+    if(food.length){ const k=food[Math.floor(Math.random()*food.length)]; lose(k); orb(-feedAmt(k),1); fx.push(['down',`오브가 ${k}을(를) 집어삼켰다`,1]); text=(text?text+'\n\n':'')+`가슴이 터질 듯 부풀어 오른 순간, 배낭 속 ${k}이(가) 저절로 빛을 잃고 바스러졌다. 오브가 그것을 집어삼켰다. 간신히, 이번에도.` }
+    else dead='orb';
+  }
+  else if(s.hp<=0){
+    if(has('강인함')&&!s.flags._tough){ s.flags._tough=1; s.hp=1; fx.push(['up','강인함 · 쓰러지기 직전에 버텨 냈다',1]) }
+    else if(!s.flags['guard_'+s.act] && s.party.some(p=>GUARD[p]&&(s.appr[p]||0)>=35)){ const g=s.party.filter(p=>GUARD[p]&&(s.appr[p]||0)>=35).sort((a,b)=>(s.appr[b]||0)-(s.appr[a]||0))[0]; s.flags['guard_'+s.act]=g; s.hp=1; fx.push(['up',`${g}이(가) 대신 막아섰다`,1]); text=(text?text+'\n\n':'')+GUARD[g] }
+    else if(has('위더스의 가호')){ lose('위더스의 가호'); s.hp=2; fx.push(['up','위더스가 당신을 일으켜 세웠다',1]) }
+    else dead='hp';
+  }
+  const nn = nx && e.nodes[nx];
+  if(nn && nn.text){ var _t=nn.text(); }
+  const RM=A().romance||ROM; if(RM){ const st=RM.stage(); if(st>(s.rstage||0)){ s.rstage=st; fx.push(['love',`${RM.who} · ${RM.stages[st-1]}`,'love']) } }
+  if(nn && nn.text){ const t=_t; text = text ? text+'\n\n'+t : t }
+  pushBlock({img:pendingImg||(nn&&nn.sc)||null,pre:c.l,fx,roll,text}); pendingImg=null;
+  s.view={node:dead?null:nx,dead};
+  s.phase='event'; animate=true; save(); render();
+}
+function cont(){
+  if(s.view.dead){ s.phase='death'; s.deadBy=s.view.dead; codex.deaths++; animate=true; save(); render(); return }
+  go();
+}
+function actEnd(){
+  const r=A().end(); if(A().endx){ const x=A().endx.flatMap(f=>f()); r.lines.splice(Math.max(0,r.lines.length-2),0,...x) }
+  s.phase='end'; s.ending=r.title; s.endLines=r.lines;
+  const key=`${s.act}막 · ${r.title}`;
+  if(!codex.endings.includes(key)) codex.endings.push(key);
+  animate=true; save(); render();
+}
+function newGame(){
+  s=fresh(); codex.runs++; lastStats=null;
+  closeSheet(); scrollTo(0,0); go();
+}
+function flip(i){ s.flipped[i]=true; const k=s.cards[i]; if(!codex.tarot.includes(k)) codex.tarot.push(k); save(); render() }
+function begin(){ fx=[]; s.cards.forEach(k=>TAROT[k].fn()); fx=[]; go() }
+
+/* ---------- scenes ---------- */
+function sceneDark(t){
+  if(t.startsWith('card:')&&!t.includes('the_')&&!['strength','death','justice','temperance','judgement','wheel_of_fortune'].includes(t.split(':')[1])){ const [,num,nm]=t.split(':');
+    return `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="cg"><stop offset="0" stop-color="#3a3360" stop-opacity=".9"/><stop offset="1" stop-color="#0d0b18" stop-opacity="0"/></radialGradient><linearGradient id="cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f3a"/><stop offset="1" stop-color="#161a21"/></linearGradient></defs><rect width="360" height="180" fill="#0d0b18"/><circle cx="180" cy="90" r="120" fill="url(#cg)"/>${Array.from({length:26},(_,i)=>`<circle cx="${(i*71)%360}" cy="${(i*37)%180}" r="${i%4?0.9:1.6}" fill="#d9d2f0" opacity=".5"/>`).join('')}<g transform="rotate(-3 180 90)"><rect x="138" y="18" width="84" height="144" rx="7" fill="url(#cf)" stroke="#cdb67c" stroke-width="1.2"/><rect x="144" y="24" width="72" height="132" rx="4" fill="none" stroke="#cdb67c" stroke-opacity=".45"/><text x="180" y="46" text-anchor="middle" fill="#cdb67c" font-size="13" font-family="Nanum Myeongjo,serif" letter-spacing="2">${num}</text><circle cx="180" cy="90" r="20" fill="none" stroke="#86cfc3" stroke-opacity=".8"/><path d="M180 70 L184 86 L200 90 L184 94 L180 110 L176 94 L160 90 L176 86Z" fill="#86cfc3" opacity=".75"/><text x="180" y="140" text-anchor="middle" fill="#e6dfd1" font-size="14" font-weight="700" font-family="Nanum Myeongjo,serif">${nm}</text></g></svg>` }
+  const C={beach:['#1f2c36','#0e141a','#0b1014'],forest:['#1a2621','#0c1311','#08100d'],ruin:['#24222c','#121118','#0b0a0f'],camp:['#251c1a','#110d0c','#0b0908'],cave:['#151b23','#0a0d11','#06080a'],road:['#212934','#10141a','#0b0e12'],fire:['#3a1d14','#1a0d09','#0d0705'],village:['#232628','#111315','#0a0b0c'],dream:['#1d1a2c','#0d0b18','#07060e'],swamp:['#1b231e','#0d120f','#070a08'],city:['#232a3a','#121622','#0a0d14'],tower:['#1e1a2c','#0e0c18','#08070e'],nautiloid:['#2a1626','#140a14','#0a050a']}[t]||['#212934','#10141a','#0b0e12'];
+  let fg='';
+  const ridge=`<path d="M0 120 L40 96 L80 108 L130 82 L180 104 L230 88 L290 106 L360 90 L360 180 L0 180Z" fill="${C[1]}"/>`;
+  const noMoon=['cave','fire','dream','nautiloid'].includes(t);
+  const moon=noMoon?'':`<circle cx="292" cy="40" r="15" fill="#d8d1c2" opacity=".55"/><circle cx="292" cy="40" r="34" fill="#d8d1c2" opacity=".06"/>`;
+  const glow=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#gl${c})"/>`;
+  const house=(x,w,h)=>`<path d="M${x} 168 L${x} ${168-h} L${x+w/2} ${168-h-w*.45} L${x+w} ${168-h} L${x+w} 168Z" fill="${C[2]}"/>`;
+  if(t==='beach') fg=`<rect y="124" width="360" height="56" fill="#0d151b"/><path d="M0 132 Q90 126 180 134 T360 130" stroke="#3b4b55" fill="none" opacity=".5"/>${glow(226,112,60,'w')}<path d="M140 136 Q170 70 236 66 Q296 64 318 130 Z" fill="${C[2]}"/><path d="M236 66 Q250 30 280 22 M206 74 Q196 40 172 30 M270 80 Q312 60 336 70" stroke="${C[2]}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M0 160 Q120 146 360 156 L360 180 L0 180Z" fill="#141210"/>`;
+  if(t==='forest'||t==='swamp'){ const xs=[18,62,104,250,292,334]; fg=`<rect width="360" height="180" fill="url(#mist)"/>`+xs.map((x,i)=>`<path d="M${x-6-i%2*3} 180 L${x-3} 40 L${x+3} 40 L${x+6+i%2*3} 180Z" fill="${C[2]}"/><path d="M${x} 70 Q${x+24} 54 ${x+36} 60 M${x} 90 Q${x-22} 76 ${x-34} 82" stroke="${C[2]}" stroke-width="3" fill="none"/>`).join('')+(t==='swamp'?`<rect y="150" width="360" height="30" fill="#141c18"/><path d="M120 160 Q180 154 240 160" stroke="#3b4a40" fill="none"/>${house(150,60,30)}`:`<path d="M0 166 Q180 150 360 166 L360 180 L0 180Z" fill="${C[2]}"/>`); }
+  if(t==='ruin') fg=`<path d="M110 180 L110 70 Q180 10 250 70 L250 180 L232 180 L232 78 Q180 34 128 78 L128 180Z" fill="${C[2]}"/>`+[40,76,284,318].map((x,i)=>`<path d="M${x} 180 L${x} ${60+i*14} L${x+8} ${54+i*14} L${x+18} ${62+i*14} L${x+18} 180Z" fill="${C[2]}"/>`).join('')+glow(180,140,46,'v')+`<path d="M0 168 L360 168 L360 180 L0 180Z" fill="${C[2]}"/>`;
+  if(t==='camp') fg=glow(180,140,90,'w')+`<path d="M50 160 L96 92 L142 160Z" fill="${C[2]}"/><path d="M96 92 L96 160" stroke="#3a2c26"/><path d="M166 152 L194 146 M164 146 L196 154" stroke="#2c201b" stroke-width="5" stroke-linecap="round"/><path class="flame" d="M180 146 Q168 128 178 112 Q182 126 188 120 Q196 134 180 146Z" fill="#e0a25a"/><path d="M180 146 Q174 134 180 126 Q186 136 180 146Z" fill="#f4d79a"/><path d="M0 162 Q180 150 360 162 L360 180 L0 180Z" fill="${C[2]}"/><circle cx="262" cy="150" r="10" fill="${C[2]}"/><path d="M252 160 Q262 128 272 160Z" fill="${C[2]}"/>`;
+  if(t==='cave') fg=`<path d="M0 0 L360 0 L360 180 L300 180 Q300 60 180 50 Q60 60 60 180 L0 180Z" fill="${C[2]}"/>`+[[96,150],[118,160],[250,154],[270,162],[230,166]].map(([x,y])=>`<circle cx="${x}" cy="${y-10}" r="22" fill="url(#glv)" opacity=".7"/><path d="M${x-8} ${y-8} Q${x} ${y-20} ${x+8} ${y-8}Z" fill="#86cfc3" opacity=".8"/><path d="M${x} ${y-8} L${x} ${y}" stroke="#86cfc3" opacity=".6"/>`).join('');
+  if(t==='road') fg=`<path d="M150 180 Q190 140 176 120 Q164 104 196 92 L204 92 Q180 108 194 124 Q214 150 220 180Z" fill="#3a3832" opacity=".55"/><path d="M262 166 L262 112" stroke="${C[2]}" stroke-width="4"/><path d="M246 116 L284 112 L290 120 L250 124Z" fill="${C[2]}"/><path d="M0 164 Q100 150 160 160 M230 160 Q300 150 360 160 L360 180 L0 180Z" fill="${C[2]}"/>`;
+  if(t==='fire') fg=glow(180,110,140,'w')+house(70,90,60)+house(190,110,70)+`<path class="flame" d="M200 98 Q214 60 230 80 Q238 50 256 74 Q268 56 276 92Z" fill="#e0843f" opacity=".85"/><path d="M90 108 Q100 82 112 96 Q120 74 134 104Z" fill="#e0843f" opacity=".75"/><path d="M0 168 L360 168 L360 180 L0 180Z" fill="${C[2]}"/>`;
+  if(t==='village') fg=house(30,60,40)+house(110,70,54)+`<path d="M262 168 L270 70 L286 70 L294 168Z" fill="${C[2]}"/><path d="M278 76 L250 40 M278 76 L318 50 M278 76 L300 116 M278 76 L246 100" stroke="${C[2]}" stroke-width="5"/><path d="M0 168 L360 168 L360 180 L0 180Z" fill="${C[2]}"/>`;
+  if(t==='city') fg=[[10,40,60],[52,30,84],[86,44,52],[134,26,96],[164,40,70],[208,34,58],[246,28,90],[278,42,64],[320,36,74]].map(([x,w,h],i)=>`<rect x="${x}" y="${168-h}" width="${w}" height="${h}" fill="${C[2]}"/>${i%2?`<path d="M${x} ${168-h} L${x+w/2} ${150-h} L${x+w} ${168-h}Z" fill="${C[2]}"/>`:''}${Array.from({length:3},(_,j)=>`<rect x="${x+6+j*9}" y="${178-h+j*11}" width="3" height="4" fill="#e3c27a" opacity="${(i+j)%3?0.15:0.7}"/>`).join('')}`).join('')+`<rect y="166" width="360" height="14" fill="#0b0f16"/><path d="M0 172 Q90 168 180 173 T360 171" stroke="#3a4660" opacity=".5" fill="none"/>`;
+  if(t==='tower') fg=`<path d="M164 180 L170 52 L190 52 L196 180Z" fill="${C[2]}"/><path d="M162 56 L180 20 L198 56Z" fill="${C[2]}"/>${glow(180,82,34,'w')}<rect x="176" y="76" width="8" height="12" rx="4" fill="#f0c879"/><path d="M0 168 Q180 156 360 168 L360 180 L0 180Z" fill="${C[2]}"/>${Array.from({length:14},(_,i)=>`<circle cx="${(i*83)%360}" cy="${(i*29)%90}" r="1" fill="#d9d2f0" opacity=".5"/>`).join('')}`;
+  if(t==='nautiloid') fg=glow(180,80,140,'v')+`<path d="M70 96 Q120 40 210 46 Q290 52 312 92 Q260 110 190 104 Q120 112 70 96Z" fill="${C[2]}"/><path d="M110 98 Q96 140 70 160 M150 104 Q148 146 128 172 M200 104 Q210 140 232 166 M250 100 Q276 130 300 140" stroke="${C[2]}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M164 168 L170 120 L190 120 L196 168Z" fill="#07060c"/><rect x="176" y="132" width="8" height="10" fill="#f0c879" opacity=".8"/><path d="M180 104 L180 128" stroke="#b9a7e8" stroke-width="2" opacity=".6"/><path d="M0 170 L360 170 L360 180 L0 180Z" fill="#07060c"/>`;
+  if(t==='dream') fg=glow(180,90,120,'v')+Array.from({length:22},(_,i)=>`<circle cx="${(i*67)%360}" cy="${(i*41)%170}" r="${i%3?1:1.8}" fill="#cfc8e8" opacity=".6"/>`).join('')+`<path d="M164 170 Q170 110 180 92 Q190 110 196 170Z" fill="#d9d2f0" opacity=".25"/><circle cx="180" cy="82" r="10" fill="#d9d2f0" opacity=".3"/>`;
+  return `<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C[0]}"/><stop offset="1" stop-color="${C[1]}"/></linearGradient><radialGradient id="glw"><stop offset="0" stop-color="#e3954f" stop-opacity=".55"/><stop offset="1" stop-color="#e3954f" stop-opacity="0"/></radialGradient><radialGradient id="glv"><stop offset="0" stop-color="#86cfc3" stop-opacity=".45"/><stop offset="1" stop-color="#86cfc3" stop-opacity="0"/></radialGradient><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#9fb3aa" stop-opacity="0"/><stop offset="1" stop-color="#9fb3aa" stop-opacity=".18"/></linearGradient></defs><rect width="360" height="180" fill="url(#sky)"/>${moon}${['cave','dream'].includes(t)?'':ridge}${fg}</svg>`;
+}
+
+const SCENE_IMG=['camp','road','ruin','forest','tower','nautiloid','cave','dream','fire','swamp','city','beach','village','scratch','owlbear','galeast','tara','soup','cat'];
+const PAL={'#1f2c36':'#f2ebe0','#0e141a':'#d8cbb8','#0b1014':'#7a6a5d','#1a2621':'#eeeadb','#0c1311':'#cfc8b1','#08100d':'#6a6852','#24222c':'#efe8e6','#121118':'#d2c6c2','#0b0a0f':'#625866','#251c1a':'#f3e6d6','#110d0c':'#dcc6ad','#0b0908':'#6d5444','#151b23':'#ebe8e2','#0a0d11':'#cfc9be','#06080a':'#58554f','#212934':'#f1ebe1','#10141a':'#d6cbbb','#0b0e12':'#72655a','#3a1d14':'#f6dfc8','#1a0d09':'#e2c0a0','#0d0705':'#6f4a37','#232628':'#efebe4','#111315':'#d3cbbf','#0a0b0c':'#685d55','#1d1a2c':'#eee8f4','#0d0b18':'#ddd3ea','#07060e':'#7d6f99','#1b231e':'#eceadd','#0d120f':'#cdcbb6','#070a08':'#5d6150','#232a3a':'#eceaf0','#121622':'#d2d0db','#0a0d14':'#6e6a7c','#1e1a2c':'#eee9f3','#0e0c18':'#d7cfe3','#08070e':'#6f6488','#2a1626':'#f1e5ec','#140a14':'#dcc5d1','#0a050a':'#6e5266','#0d151b':'#cdd6d6','#3b4b55':'#90a3aa','#141210':'#8a7868','#3a3832':'#bba892','#3a2c26':'#5b4637','#2c201b':'#5b4637','#07060c':'#584c6c','#0b0f16':'#bec4cf','#3a4660':'#8b95ab','#141c18':'#b9c1b0','#3b4a40':'#8d9b8a','#9fb3aa':'#ffffff','#d8d1c2':'#fffbf2','#d9d2f0':'#9c8fbf','#cfc8e8':'#9c8fbf','#86cfc3':'#4b9a8f','#3a3360':'#cfc3e6','#2a2f3a':'#fffaf0','#161a21':'#efe5d4','#e6dfd1':'#3a2d27'};
+function scene(t){ if(SCENE_IMG.includes(t)) return `<img class="scene-img" src="assets/scene/${t}.webp" alt="">`; if(t.startsWith('card:')){ const [,img,nm]=t.split(':'); if(/^[a-z_]+$/.test(img)) return `<img class="card-img" src="assets/tarot/${img}.webp" alt="${nm}">` } if(t.startsWith('ast:')) return `<img class="face-img" src="assets/ast_${t.slice(4)}.webp" alt="아스타리온">`; return sceneDark(t).replace(/#[0-9a-f]{6}/g,h=>PAL[h]||h) }
+
+/* ---------- typing, scrolling & toasts ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let typing=null, tgt=null, rafS=0;
+const TOPGAP=96;
+function dockOffset(){ const p=$('#panel'); if(!p||p.hidden) return 0; return $('#tabs').offsetHeight+57 }
+function botGap(){ const d=document.querySelector('.choices.dock.show'); return dockOffset()+(d?d.offsetHeight:0)+18 }
+function dock(box){ if(!box) return; box.classList.add('dock'); box.style.bottom=dockOffset()+'px' }
+function settle(box){ const pad=document.querySelector('.tailpad'); if(pad) pad.style.height=Math.max(pad.offsetHeight,box.offsetHeight+24)+'px'; const last=[...document.querySelectorAll('.blk.cur .story > *, .page .story > *, .page .fx')].pop(); if(last) keepVisible(last) }
+function glide(){ if(tgt==null) return; const y=scrollY, max=document.documentElement.scrollHeight-innerHeight, t=Math.min(tgt,max), d=t-y;
+  if(Math.abs(d)<0.6){ tgt=null; return } scrollTo(0,y+d*0.09); rafS=requestAnimationFrame(glide) }
+function aim(y){ if(reduce){ scrollTo(0,y); return } tgt=Math.max(y,tgt??-1e9); cancelAnimationFrame(rafS); rafS=requestAnimationFrame(glide) }
+function keepVisible(el,extra=0){ const r=el.getBoundingClientRect(), lim=innerHeight-botGap()-extra; if(r.bottom>lim) aim(scrollY+r.bottom-lim) }
+['wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{tgt=null},{passive:true}));
+function typeOut(root, done){
+  const items=[...root.querySelectorAll('[data-t],.fig')];
+  const ps=items.filter(x=>x.dataset.t!==undefined);
+  ps.forEach(p=>p.textContent='');
+  let ii=0, ci=0, last=performance.now(), acc=0;
+  const CPS=46;
+  const finish=()=>{ cancelAnimationFrame(typing&&typing.raf); clearTimeout(typing&&typing.to); ps.forEach(p=>p.textContent=p.dataset.t); items.forEach(x=>x.classList.add('in')); typing=null; done() };
+  const step=now=>{
+    acc+=(now-last)/1000*CPS; last=now;
+    while(acc>=1 && ii<items.length){
+      const el=items[ii];
+      if(el.classList.contains('fig')){ el.classList.add('in'); ii++; acc=0; keepVisible(el); typing.to=setTimeout(()=>{last=performance.now();typing.raf=requestAnimationFrame(step)},850); return }
+      const full=el.dataset.t; ci++; acc--;
+      if(ci>=full.length){ el.textContent=full; ii++; ci=0; acc-=7 }
+      else el.innerHTML=esc(full.slice(0,Math.max(0,ci-3)))+`<span class="fresh">${esc(full.slice(Math.max(0,ci-3),ci))}</span>`;
+      keepVisible(el);
+    }
+    if(ii>=items.length) return finish();
+    typing.raf=requestAnimationFrame(step);
+  };
+  typing={finish,raf:0,to:0};
+  if(reduce || !items.length) return finish();
+  typing.raf=requestAnimationFrame(t=>{last=t;step(t)});
+}
+const esc = t => t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function toasts(list){
+  const box=$('#toasts'); if(!box) return;
+  list.forEach((t,i)=>setTimeout(()=>{
+    const d=document.createElement('div'); d.className='toast'+(t.love?' love':''); d.textContent=t.t||t; while(box.children.length>=3) box.firstChild.remove(); box.appendChild(d);
+    setTimeout(()=>d.classList.add('out'),1500); setTimeout(()=>d.remove(),2100);
+  },350+i*380));
+}
+
+/* ---------- render ---------- */
+const $ = q => document.querySelector(q);
+const pAttr = p => p.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const paraHTML = (t,empty) => t.split('\n\n').filter(Boolean).map(p=>`<p data-t="${pAttr(p)}">${empty?'':esc(p)}</p>`).join('');
+const HEART_OUT=`<path d="M11.917 20.167H10.083V18.333H11.917V20.167ZM10.083 18.333H8.25V16.5H10.083V18.333ZM13.75 18.333H11.917V16.5H13.75V18.333ZM8.25 16.5H6.41699V14.667H8.25V16.5ZM15.583 16.5H13.75V14.667H15.583V16.5ZM6.41699 14.667H4.58301V12.833H6.41699V14.667ZM17.417 14.667H15.583V12.833H17.417V14.667ZM4.58301 12.833H2.75V11H4.58301V12.833ZM19.25 12.833H17.417V11H19.25V12.833ZM2.75 11H0.916992V5.5H2.75V11ZM21.083 11H19.25V5.5H21.083V11ZM11.917 7.33301H10.083V5.5H11.917V7.33301ZM4.58301 5.5H2.75V3.66699H4.58301V5.5ZM10.083 5.5H8.25V3.66699H10.083V5.5ZM13.75 5.5H11.917V3.66699H13.75V5.5ZM19.25 5.5H17.417V3.66699H19.25V5.5ZM8.25 3.66699H4.58301V1.83301H8.25V3.66699ZM17.417 3.66699H13.75V1.83301H17.417V3.66699Z" fill="#352923"/>`;
+const HEART_IN=`<path d="M2.75 3.67H8.25V5.5H10.08V7.33H11.92V5.5H13.75V3.67H19.25V11H17.42V12.83H15.58V14.67H13.75V16.5H11.92V18.33H10.08V16.5H8.25V14.67H6.42V12.83H4.58V11H2.75Z" fill="#c9493e"/>`;
+const ORB_PTS=[[8.25,4.58],[8.25,17.42],[6.42,5.5],[6.42,16.5],[4.58,7.33],[4.58,14.67],[10.08,4.58],[10.08,2.75],[11.92,1.83],[13.75,1.83],[15.58,2.75],[17.42,1.83],[10.08,17.42],[11.92,4.58],[11.92,17.42],[13.75,18.33],[15.58,18.33],[17.42,17.42],[13.75,5.5],[13.75,16.5],[15.58,7.33],[17.42,7.33],[19.25,6.42],[15.58,14.67],[3.67,9.17],[16.5,9.17],[3.67,11],[1.83,14.67],[4.58,16.5],[2.75,16.5],[0.92,16.5],[16.5,11],[3.67,12.83],[16.5,12.83],[18.33,12.83],[20.17,11.92]];
+const ORB_OUT=ORB_PTS.map(([x,y])=>`<rect x="${x}" y="${y}" width="1.84" height="1.84" fill="#352923"/>`).join('');
+const heartSVG=on=>`<svg viewBox="0 0 22 22" class="${on?'on':''}" style="opacity:${on?1:.25}">${HEART_OUT}</svg>`;
+const orbSVG=(on,hot)=>`<svg viewBox="0 0 22 22" class="${on?'on':''}" style="opacity:${on?1:.25}">${ORB_OUT}</svg>`;
+function topbar(){
+  const t=$('#top'); t.hidden=false; $('#panel').hidden=false; $('#fade').hidden=false;
+  const L=A().len, now={hp:s.hp,orb:s.orb,gold:s.gold};
+  const ch=k=>lastStats&&lastStats[k]!==now[k]?' flash':'';
+  t.className='top'+(s.orb>=ORB_MAX-1?' orbhot':'');
+  t.innerHTML=`<div class="portrait"><div class="torn"></div><img src="assets/gale.webp" alt="게일"></div>
+  <div class="meters"><div class="icons hearts${ch('hp')}" aria-label="체력 ${s.hp}/${s.maxHp}">${Array.from({length:s.maxHp},(_,i)=>heartSVG(i<s.hp)).join('')}</div>
+  <div class="icons orbs${ch('orb')}" aria-label="오브 불안정 ${s.orb}/${ORB_MAX}">${Array.from({length:ORB_MAX},(_,i)=>orbSVG(i<s.orb,s.orb>=ORB_MAX-1)).join('')}</div></div>
+  <div class="side"><div class="g${ch('gold')}">${s.gold} G</div><div class="act">${A().label} · ${Math.min(s.prog,L)}/${L}</div><div class="prog"><i style="width:${Math.min(100,s.prog/L*100)}%"></i></div></div>`;
+  lastStats=now;
+  drawRecent();
+}
+function drawRecent(){
+  const r=$('#recent'); const list=s.recent.filter(k=>s.tags[k]).slice(0,3);
+  r.innerHTML=list.length?list.map(k=>`<button data-k="${k}">${k}${s.tags[k]>1?` ×${s.tags[k]}`:''}</button>`).join(''):'<span class="empty">아직 얻은 것이 없다</span>';
+  r.querySelectorAll('button').forEach(b=>b.onclick=()=>{openSheet('bag');ui.sel=b.dataset.k;drawSheet()});
+}
+function blockHTML(b,cur,anim){
+  const R=b.roll;
+  const rl=R?`<div class="roll">d20 ${R.d}${R.mod?` + ${R.mod}`:''} = ${R.d+R.mod} / DC ${R.dc} · ${R.d===20?'대성공':R.d===1?'대실패':R.ok?'성공':'실패'}${R.bon.length?` <small>(${R.bon.join(', ')})</small>`:''}</div>`:'';
+  const pre=b.pre?`<div class="pre"><div class="was">${esc(b.pre)}</div>${rl}${b.fx.map(([k,t])=>`<div class="${k}">${esc(t)}</div>`).join('')}</div>`:'';
+  const fig=b.img?`<figure class="fig${anim?'':' in'}">${scene(b.img)}</figure>`:'';
+  const ps=(b.text||'').split('\n\n').filter(Boolean);
+  const body=ps.length?ps.map((p,j)=>`<p data-t="${pAttr(p)}">${anim?'':esc(p)}</p>`+(j===0?fig:'')).join(''):fig;
+  return `<section class="blk${cur?' cur':''}">${b.title?`<div class="ev"><p class="loc">〈${b.loc}〉</p></div>`:''}${pre}<div class="story">${body}</div></section>`;
+}
+function render(){
+  const m=$('#main');
+  if(typing){ cancelAnimationFrame(typing.raf); clearTimeout(typing.to); typing=null }
+  if(!s || s.phase==='title'){
+    $('#top').hidden=true; $('#panel').hidden=true; $('#fade').hidden=true; closeSheet();
+    const c=savedRun();
+    m.innerHTML=`<div class="title"><div class="logo"><img src="assets/title_block.webp" alt="Gale's Gate · 길을 찾는 여정"></div><div class="btns">${c?'<button class="sign" id="cont">여정 이어하기</button>':''}<button class="sign" id="new">새 여정 시작하기</button></div><p class="note">발더스 게이트 3 비공식 팬 게임 · 플레이 ${codex.runs}회 · 사건 ${codex.events.length}/${ALL_EV.length} · 엔딩 ${codex.endings.length}</p></div>`;
+    $('#new').onclick=newGame; if(c) $('#cont').onclick=()=>{s=c;lastStats=null;render()};
+    scrollTo(0,0); return;
+  }
+  topbar();
+  if(s.phase==='tarot'){
+    m.innerHTML=`<div class="page"><p class="loc">〈시작〉</p><h1>운명의 타로</h1><div class="story"><p>두 장의 카드가 이번 여정의 게일을 정한다. 카드를 눌러 뒤집어라.</p></div></div>
+    <div class="cards">${s.cards.map((k,i)=>{const c=TAROT[k];return `<div class="card${s.flipped[i]?' flip':''}"><div class="in"><div class="b"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#9b958a"><circle cx="23" cy="23" r="18"/><path d="M23 7 L27 19 L39 23 L27 27 L23 39 L19 27 L7 23 L19 19Z"/></svg><span>운명의 카드 ${i+1}</span></div><div class="f"><div class="num">${c.n}</div><div class="nm">${c.nm}</div><div class="ef">${c.ef}</div></div></div>${s.flipped[i]?'':`<button aria-label="카드 ${i+1} 뒤집기" data-flip="${i}"></button>`}</div>`}).join('')}</div>
+    <div class="choices show"><button class="ch go" id="begin" ${s.flipped.every(Boolean)?'':'disabled'}>이 운명으로 떠난다</button></div>`;
+    m.querySelectorAll('[data-flip]').forEach(b=>b.onclick=()=>flip(+b.dataset.flip));
+    $('#begin').onclick=begin; return;
+  }
+  const anim=animate; animate=false;
+  if(s.phase==='death'||s.phase==='end'){
+    const PH=t=>paraHTML(t,anim);
+    let html, after;
+    if(s.phase==='death'){
+      const o=s.deadBy==='orb';
+      html=`<div class="page"><figure class="fig in">${scene(o?'dream':'road')}</figure><p class="loc">〈여정의 끝 · ${o?'보랏빛 섬광':'쓰러진 위저드'}〉</p><div class="story">${PH((o?'오브의 허기는 끝내 채워지지 않았다. 마지막 순간 당신이 본 것은 하늘을 가르는 보랏빛, 그리고 그 빛 속으로 날아드는 은빛 날개였다.':'더는 일어설 수 없었다. 흐려지는 시야 너머로 타라가 당신 이름을 부르고 있었다.'))}${PH(`“지금까지 게일의 이야기였어요. 점수를 매기자면... 글쎄요. 제가 처음부터 반대했다는 것만 기록해 두죠.${o?' 위더스도 이건 못 고쳐요.':''} 그래도 다음엔 좀 더 잘하실 거예요. 언제나 그러셨으니까.”`)}</div>
+      <div class="fx"><div>겪은 사건 ${s.seen.length}개 · 진행도 ${s.prog}/${A().len} · ${s.page}쪽</div><div>모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div></div></div>
+      <div class="choices wait"><button class="ch go" id="again">다시 해 보자</button></div>`;
+      after=()=>$('#again').onclick=newGame;
+    } else {
+      const nextAct=ACTS[s.act+1];
+      const ls=s.endLines;
+      html=`<div class="page"><figure class="fig in">${scene('camp')}</figure><p class="loc">〈${s.act}막 종료 · ${s.ending}〉</p><div class="story">${PH(ls.join('\n\n'))}</div>${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈게일의 일기〉</p><div class="story diary">${PH(s.diary[s.act])}</div>`:''}
+      <div class="fx"><div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
+      <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?'<button class="ch go" id="diary">게일의 일기를 펼친다</button>':''}<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button><button class="ch go" id="again">새 회차 시작</button></div>`;
+      after=()=>{ $('#again').onclick=newGame; const dy=$('#diary'); if(dy) dy.onclick=writeDiary; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
+    }
+    m.innerHTML=html+'<div class="tailpad"></div>'; after(); scrollTo(0,0);
+    const chs=m.querySelector('.choices'); dock(chs);
+    const fin=()=>{chs.classList.add('show');requestAnimationFrame(()=>settle(chs))};
+    if(anim){ m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); typeOut(m.querySelector('.story'),fin) }
+    else { m.querySelectorAll('.fig').forEach(f=>f.classList.add('in')); fin() }
+    return;
+  }
+  /* 이벤트: 이어지는 기록 */
+  const v=s.view, e=byId(s.cur);
+  let chs='';
+  if(v.node){
+    const cs=choicesOf(nodeOf(e,v.node));
+    chs=cs.map((c,i)=>{if(c.hide&&c.hide())return '';const tags=c.tag?[].concat(c.tag):reqs(c);const u=usable(c);const b=c.dice?bonusOf(c):[];return `<button class="ch" data-i="${i}" ${u?'':'disabled'}>${tags.map(t=>`<span class="tag">${t}</span>`).join('')}${esc(c.l)}${c.dice?`<span class="dc">판정 DC ${dcOf(c)}${b.length?` · ${b.join(', ')}`:''}</span>`:''}</button>`}).join('');
+  } else chs=`<button class="ch go" id="cont">${v.dead?'…':(e.leave||'계속')}</button>`;
+  const prevY=scrollY;
+  const blocks=s.log.map((b,i)=>blockHTML(b,i===s.log.length-1,anim&&i===s.log.length-1)).join('');
+  m.classList.remove('enter');
+  m.innerHTML=`<div class="log">${blocks}</div><div class="choices wait">${chs}<div class="pgno">- ${s.page} -</div></div><div class="tailpad"></div>`;
+  m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ if(m.querySelector('.choices.leaving'))return; b.classList.add('hit'); m.querySelector('.choices').classList.add('leaving'); setTimeout(()=>choose(+b.dataset.i),reduce?0:260) });
+  if(s.chat&&!s.chat.done&&ui.sheet!=='chat'){ setTimeout(()=>{ openSheet('chat'); if(!s.chat.msgs.length&&!s.chat.busy) chatAsk() },600) }
+  const cb=$('#cont'); if(cb) cb.onclick=()=>{ m.querySelector('.choices').classList.add('leaving'); setTimeout(cont,reduce?0:220) };
+  const box=m.querySelector('.choices'), cur=m.querySelector('.blk.cur');
+  dock(box);
+  const show=()=>{ box.classList.add('show'); requestAnimationFrame(()=>settle(box)) };
+  if(anim){
+    scrollTo(0,prevY);
+    const top=cur.getBoundingClientRect().top+scrollY;
+    const fresh=s.log.length===1||!!s.log[s.log.length-1].title;
+    aim(fresh&&s.log.length===1?0:top-TOPGAP-(fresh?0:innerHeight*.18));
+    toasts(s.log[s.log.length-1].fx.filter(f=>f[2]).map(f=>f[2]==='love'?{t:'♥ '+f[1],love:1}:f[1]));
+    cur.classList.add('arrive');
+    setTimeout(()=>typeOut(cur.querySelector('.story'),show),reduce?0:420);
+  } else { scrollTo(0,document.documentElement.scrollHeight); show() }
+}
+document.getElementById('main').addEventListener('click',e=>{ if(typing && !e.target.closest('button')) typing.finish() });
+
+/* ---------- 하단 패널 서랍 ---------- */
+const CHEV='<button class="chev" id="dw-close" aria-label="닫기"><svg viewBox="0 0 18 18"><path d="M2 6h2v2h2v2h2v2h2v-2h2V8h2V6h2v2h-2v2h-2v2h-2v2H8v-2H6v-2H4V8H2z" fill="#fcfaf0"/></svg></button>';
+function openSheet(k){ if(ui.sheet===k){ closeSheet(); return } ui.sheet=k; ui.sel=null; ui.confirm=false; $('#veil').classList.add('open'); $('#panel').classList.add('open'); drawSheet() }
+function closeSheet(){ ui.sheet=null; $('#veil').classList.remove('open'); const p=$('#panel'); if(p) p.classList.remove('open'); document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('on')) }
+const POTION={'치유 물약':1,'고급 치유 물약':2};
+const feedAmt=k=>Math.ceil((FEED[k]||1)/2);
+function bar(v,max){ return `<div class="bar"><i style="width:${Math.max(3,Math.min(100,v/max*100))}%"></i></div>` }
+function drawSheet(){
+  const sh=$('#drawer'); if(!s||!ui.sheet) return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===ui.sheet));
+  let h='';
+  if(ui.sheet==='bag'){
+    const tabs=[['all','전체'],['ability','능력'],['item','아이템'],['status','상태']];
+    const list=Object.keys(s.tags).filter(k=>ui.tab==='all'||KIND[k]===ui.tab);
+    const sel=ui.sel&&s.tags[ui.sel]?ui.sel:null;
+    const inPlay=s.phase==='event'&&s.view&&s.view.node;
+    let acts='';
+    if(POTION[sel]) acts=`<button class="obtn pri" id="use" ${inPlay&&s.hp<s.maxHp?'':'disabled'}>마신다 · 체력 +${POTION[sel]}</button>`;
+    else { if(sel&&FEED[sel]) acts+=`<button class="obtn pri" id="feed" ${inPlay&&s.orb>0?'':'disabled'}>오브에 먹인다 · 불안정 −${feedAmt(sel)}</button>`;
+      if(sel&&EQUIP[sel]){ const on=EQ()[EQUIP[sel].slot]===sel; acts+=`<button class="obtn" id="eqbtn">${on?'장착 해제':'장착한다 · '+EQUIP[sel].txt}</button>` }
+      const U=sel&&USES[sel]; if(U){ const can=inPlay&&(!U.ok||U.ok()); acts+=`<button class="obtn${FEED[sel]?'':' pri'}" id="usex" ${can?'':'disabled'}>${U.l}</button>${U.why&&inPlay&&!can?`<div class="muted" style="margin-top:6px">${U.why}</div>`:''}` } }
+    h=`<div class="dw"><div class="dtabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${ui.tab===k?'on':''}">${n}</button>`).join('')}</div>
+    ${list.length?`<div class="grid">${list.map(k=>`<button class="k-${KIND[k]||'item'}${k===sel?' sel':''}" data-k="${k}">${k}${s.tags[k]>1?` ×${s.tags[k]}`:''}</button>`).join('')}</div>`:'<p class="muted">아직 아무것도 없다.</p>'}
+    ${sel?`<div class="detail"><b>${sel}</b><br>${DESC[sel]||''}${acts}${acts&&!inPlay&&!EQUIP[sel]?'<div class="muted" style="margin-top:6px">선택지를 고르는 중에만 쓸 수 있다.</div>':''}</div>`:''}${CHEV}</div>`;
+  }
+  if(ui.sheet==='party'){
+    const R=A().romance||ROM, lover=R&&s.party.includes(R.who);
+    let card='';
+    if(lover){
+      const st=s.rstage||1, a=s.appr[R.who]||0, t=s.rtrust||0;
+      card=`<div class="love-card"><div class="face"><img src="assets/ast_neutral.webp" alt="${R.who}"></div><div><div class="nm">${R.who}</div><div class="stg">${st}단계 · ${R.stages[st-1]}</div><div class="steps">${R.stages.map((_,i)=>`<i class="${i<st?'on':''}"></i>`).join('')}</div>
+      <div class="meter aff"><span>호감</span>${bar(a,100)}<span>${a}</span></div><div class="meter"><span>신뢰</span>${bar(t,100)}<span>${t}</span></div></div>
+      <div class="memory">${esc(R.memory())}</div></div>`;
+    } else if(R) card=`<p class="muted" style="margin:0 0 12px">${s.flags[R.goneFlag]?`${R.who}은(는) 이제 곁에 없다.`:`아직 ${R.who}을(를) 만나지 않았다.`}</p>`;
+    const others=s.party.filter(p=>!R||p!==R.who);
+    h=`<div class="dw"><h2>동료</h2>${card}<p class="muted" style="margin:10px 0 0;font-size:12px;line-height:1.6">신뢰도 16 · 속 이야기 장면이 열린다<br>신뢰도 20 / 45 · 함께하는 판정 +1 / +2<br>신뢰도 35 · 쓰러질 때 막마다 한 번 대신 막아 준다</p>${others.map(p=>{const n=s.appr[p]||0,M=MATES[p]||{role:'',line:''};return `<div class="mate"><b>${p}</b><small>신뢰도 ${n} / 100</small><small style="grid-column:1/-1">${M.role} — ${M.line}</small>${bar(n,100)}</div>`}).join('')}${CHEV}</div>`;
+  }
+  if(ui.sheet==='equip'){
+    const sl0=ui.eqSlot||'hand', cand=Object.keys(s.tags).filter(k=>(EQUIP[k]||{}).slot===sl0), cur0=EQ()[sl0], nm0=SLOTS.find(x=>x[0]===sl0)[1];
+    h=`<div class="dw"><h2>장비</h2><div class="eqbox">${SLOTS.map(([sl,nm])=>{const cur=EQ()[sl];return `<button class="eqcell${sl===sl0?' on':''}${cur?' full':''}" data-slot="${sl}"><span class="eqn">${nm}</span><b>${cur||'비어 있음'}</b><small>${cur?EQUIP[cur].txt:'&nbsp;'}</small></button>`}).join('')}</div>
+    <div class="eqpick"><div class="eqh"><b>${nm0}</b><small>${cand.length?'눌러서 장착 · 다시 누르면 해제':'장착할 수 있는 물건이 없다.'}</small></div>${cand.length?`<div class="grid">${cand.map(k=>`<button class="k-item${k===cur0?' sel':''}" data-eq="${k}">${k}<small style="display:block;font-size:11px;color:var(--cream2);margin-top:4px">${EQUIP[k].txt}</small></button>`).join('')}</div>`:''}</div>${CHEV}</div>`;
+  }
+  if(ui.sheet==='codex'){
+    const seen=new Set(codex.events);
+    h=`<div class="dw"><h2>모험 기록</h2>
+    <div class="stat"><span>플레이 횟수</span><span>${codex.runs}</span></div>
+    <div class="stat"><span>쓰러진 횟수</span><span>${codex.deaths}</span></div>
+    ${Object.values(ACTS).map(a=>{const ev=a.events.filter(e=>!e.filler);const n=ev.filter(e=>seen.has(e.id)).length;return `<div class="stat"><span>${a.label} 사건</span><span>${n} / ${ev.length}</span></div><div class="chips">${ev.map(e=>`<span class="${seen.has(e.id)?'':'no'}">${seen.has(e.id)?e.t:'???'}</span>`).join('')}</div>`}).join('')}
+    <div class="stat"><span>운명의 타로</span><span>${codex.tarot.length} / ${TAROT.length}</span></div>
+    <div class="chips">${TAROT.map((c,i)=>`<span class="${codex.tarot.includes(i)?'':'no'}">${codex.tarot.includes(i)?c.nm:'???'}</span>`).join('')}</div>
+    <div class="stat"><span>엔딩</span><span>${codex.endings.length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}</span></div>
+    <div class="chips">${codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>'}</div>${CHEV}</div>`;
+  }
+  if(ui.sheet==='chat'&&s.chat){
+    const c=s.chat, gN=c.msgs.filter(m=>m.r==='g').length, left=4-gN;
+    h=`<div class="dw chat"><h2>모닥불 곁 · 아스타리온</h2><div class="chatlog">${c.msgs.map(m=>`<div class="cm ${m.r}">${esc(m.t).replace(/\*([^*]+)\*/g,'<i style="opacity:.7">$1</i>')}</div>`).join('')}${c.busy?'<div class="cm a muted">…</div>':''}${c.err?`<div class="muted" style="color:#e9a">연결 실패: ${esc(c.err)}</div>`:''}</div>
+    ${left>0&&!c.busy&&c.msgs.length?`<textarea id="chat-in" rows="2" maxlength="200" placeholder="게일의 말 (${left}번 남음)"></textarea><button class="obtn pri" id="chat-send">말한다</button>`:''}${c.err&&!c.msgs.length?'<button class="obtn pri" id="chat-retry">다시 시도</button>':''}
+    <button class="obtn" id="chat-end" ${c.busy?'disabled':''}>대화를 마친다</button></div>`;
+  }
+  if(ui.sheet==='menu'){
+    h=`<div class="dw" style="padding-top:20px"><button class="obtn" id="m-title">타이틀로</button><button class="obtn ${ui.confirm?'pri':''}" id="m-new">${ui.confirm?'정말 새로 시작할까? 한 번 더':'새 여정 시작'}</button><p class="muted" style="text-align:center;margin:12px 0 0">진행 상황은 이 브라우저에 저장된다. 글이 나오는 중에 화면을 누르면 바로 전부 나온다.</p>
+    <div class="aiset"><h2 style="margin-top:22px">AI 설정</h2><p class="muted" style="margin:0 0 8px;font-size:12px;line-height:1.6">OpenAI API 키를 넣으면 아스타리온과 자유 대화, 막이 끝날 때 게일의 일기가 열린다. 키는 이 기기 브라우저에만 저장된다.</p>
+    <input id="ai-key" type="password" placeholder="sk-..." value="${esc(aiCfg().key||'')}" autocomplete="off"><input id="ai-model" placeholder="모델 (기본 gpt-5.6-luna)" value="${esc(aiCfg().model||'')}"><button class="obtn" id="ai-save">저장</button><button class="obtn" id="ai-test">연결 테스트</button><div class="muted" id="ai-msg" style="font-size:12px;margin-top:6px"></div></div>${CHEV}</div>`;
+  }
+  sh.innerHTML=h;
+  sh.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ui.tab=b.dataset.tab;drawSheet()});
+  sh.querySelectorAll('.grid [data-k]').forEach(b=>b.onclick=()=>{ui.sel=b.dataset.k;drawSheet()});
+  const u=$('#use'); if(u) u.onclick=()=>{fx=[];const k=ui.sel;lose(k);hp(POTION[k],1);save();topbar();drawSheet()};
+  sh.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{ui.eqSlot=b.dataset.slot;drawSheet()});
+  sh.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const k=b.dataset.eq;if(EQ()[EQUIP[k].slot]===k)unequip(EQUIP[k].slot);else equip(k);save();topbar();drawSheet()});
+  const eb=$('#eqbtn'); if(eb) eb.onclick=()=>{const k=ui.sel;if(EQ()[EQUIP[k].slot]===k)unequip(EQUIP[k].slot);else equip(k);save();topbar();drawSheet()};
+  const ux=$('#usex'); if(ux) ux.onclick=()=>{fx=[];const k=ui.sel;const msg=USES[k].fn();if(!s.tags[k])ui.sel=null;toasts((msg?[msg]:[]).concat(fx.map(f=>f[1])));save();topbar();drawSheet()};
+  const f=$('#feed'); if(f) f.onclick=()=>{fx=[];const k=ui.sel;lose(k);orb(-feedAmt(k),1);ui.sel=null;save();topbar();drawSheet()};
+  const mt=$('#m-title'); if(mt) mt.onclick=()=>{closeSheet();save();s=null;render()};
+  const mn=$('#m-new'); if(mn) mn.onclick=()=>{if(!ui.confirm){ui.confirm=true;drawSheet()}else newGame()};
+  const cl=$('#dw-close'); if(cl) cl.onclick=closeSheet;
+  const cs=$('#chat-send'); if(cs) cs.onclick=()=>{const v=$('#chat-in').value.trim(); if(!v) return; s.chat.msgs.push({r:'g',t:v}); chatAsk()};
+  const cr=$('#chat-retry'); if(cr) cr.onclick=chatAsk;
+  const ce=$('#chat-end'); if(ce) ce.onclick=chatEnd;
+  const as=$('#ai-save'); if(as) as.onclick=()=>{localStorage.setItem(AIK,JSON.stringify({key:$('#ai-key').value.trim(),model:$('#ai-model').value.trim()}));$('#ai-msg').textContent='저장했다.'};
+  const at=$('#ai-test'); if(at) at.onclick=async()=>{localStorage.setItem(AIK,JSON.stringify({key:$('#ai-key').value.trim(),model:$('#ai-model').value.trim()}));const m=$('#ai-msg');m.textContent='연결 중…';try{const t=await aiCall('한 단어로만 답하라.',[{role:'user',content:'안녕?'}],200);m.textContent='연결됨: '+t.slice(0,30)}catch(e){m.textContent='실패: '+e.message}};
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>openSheet(b.dataset.s));
+$('#veil').onclick=()=>{ if(ui.sheet!=='chat') closeSheet() };
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet!=='chat')closeSheet()});
+
+
+/* ---------- AI (OpenAI Responses API) : 키는 이 기기 브라우저에만 저장된다 ---------- */
+const AIK='gale-ai';
+function aiCfg(){ try{return JSON.parse(localStorage.getItem(AIK))||{}}catch(e){return {}} }
+function aiOn(){ return !!aiCfg().key }
+async function aiCall(instructions,input,max=900){
+  const c=aiCfg(); if(!c.key) throw new Error('AI 키가 설정되지 않았다');
+  const body={model:c.model||'gpt-5.6-luna',instructions,input,max_output_tokens:max};
+  const post=async b=>{ const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},body:JSON.stringify(b)}); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||('HTTP '+r.status)); return j };
+  let j; try{ j=await post({...body,reasoning:{effort:'low'}}) }catch(e){ if(/reasoning/i.test(e.message)) j=await post(body); else throw e }
+  const t=j.output_text||(j.output||[]).filter(o=>o.type==='message').flatMap(o=>o.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('');
+  if(!t) throw new Error('응답이 비어 있다'); return t.trim();
+}
+const AST_BRIEF=`너는 발더스 게이트 3의 아스타리온이다. 하이엘프 뱀파이어 스폰. 200년 동안 주인 카자도르에게 노예로 부려졌고, 올챙이 덕분에 햇빛 아래를 걸을 수 있게 되었다.
+성격: 연극적이고 우아하며 빈정거린다. 독설과 농담 뒤에 진심을 숨긴다. 누군가에게 통제당하는 것을 가장 두려워하고, 스스로 선택하는 것을 가장 중요하게 여긴다. 친절을 받으면 먼저 의심한다.
+상대는 게일. 워터딥의 위저드, 미스트라의 옛 연인, 가슴에 마법을 먹어야 하는 오브를 품고 있다. 말이 많고 박식하고 자조적이다. 너는 그를 '게일'이라 부르고, 놀릴 때는 '위저드'라 부른다.
+말투 규칙: 한국어 반말. 한 번에 2~4문장. 대사 위주로 쓰고, 행동 묘사가 필요하면 *별표* 안에 짧게 한 줄만. 현대어·게임 용어·메타 발언 금지. 게일의 대사나 행동을 대신 쓰지 마라.
+경계 규칙: 네가 싫다고 하면 게일은 "알았어"라고 물러서는 사람이다. 너도 억지로 다가오지 않는다.`;
+const STAGE_GUIDE=['1단계 경계와 탐색: 매력은 계산된 무기다. 거리를 두고 떠본다. 진심은 보이지 않는다.','2단계 호기심과 친밀감: 놀리면서도 게일에게 관심이 있다. 가끔 진짜 웃음이 새어 나온다.','3단계 감정의 자각과 갈등: 설레는 걸 스스로 부정한다. 질투를 들키고 당황한다. 고백은 하지 않는다.','4단계 신뢰와 사랑: 조심스럽게 진심을 말할 수 있다. 여전히 농담으로 수줍음을 감춘다.','5단계 안정적인 연인'];
+function astContext(){
+  const st=s.rstage||1, f=s.flags, L=[];
+  L.push(`지금은 ${A().label} ${A().name}. 관계는 ${STAGE_GUIDE[st-1]} 이 단계를 넘어서는 감정 표현은 하지 마라.`);
+  if(f.toldAst) L.push('게일은 너에게 오브에 대해 털어놓았다.');
+  if(f.bitten) L.push('너는 게일의 피를 마신 적이 있다.');
+  if(f.galeVow) L.push('게일은 미스트라의 명령대로 오브로 자폭하겠다고 했다. 너는 그게 싫다.');
+  if(f.r2Vow) L.push('게일은 너와 함께 다른 방법을 찾겠다고 약속했다.');
+  if(f.astKiss) L.push('너희는 달빛 아래에서 입을 맞췄다.');
+  if(f.astMem) L.push('최근에 함께한 기억: '+f.astMem);
+  L.push(`지금 상태: 게일 체력 ${s.hp}/${s.maxHp}, 오브 불안정 ${s.orb}/3. 동료: ${s.party.filter(p=>p!=='타라'&&p!=='아스타리온').join(', ')||'없음'}.`);
+  return L.join('\n');
+}
+function openChat(){ s.chat={who:'아스타리온',msgs:[],busy:false,done:false,err:null}; }
+async function chatAsk(){
+  const c=s.chat; c.busy=true; c.err=null; drawSheet();
+  const input=c.msgs.length?c.msgs.map(m=>({role:m.r==='g'?'user':'assistant',content:m.t})):[{role:'user',content:'(게일이 모닥불 곁, 네 옆에 앉는다. 네가 먼저 한마디 건다.)'}];
+  try{ const t=await aiCall(AST_BRIEF+'\n\n'+astContext(),input,700); c.msgs.push({r:'a',t}) }catch(e){ c.err=e.message }
+  c.busy=false; save(); drawSheet();
+}
+async function chatEnd(){
+  const c=s.chat; if(!c||c.busy) return; c.busy=true; drawSheet();
+  let dt=0, memo='';
+  if(c.msgs.some(m=>m.r==='g')){
+    try{ const t=await aiCall('너는 연애 시뮬레이션의 심판이다. 아스타리온의 입장에서 이 대화가 게일에 대한 신뢰를 어떻게 바꿨는지 판단하라. 그를 존중하고 선택권을 주면 +1, 통제하거나 무례하거나 무심하면 -1, 평범하면 0. JSON만 출력: {"trust":-1|0|1,"memory":"게일 시점의 한 문장 기억, ~했다로 끝남, 40자 이내"}',
+      [{role:'user',content:c.msgs.map(m=>(m.r==='g'?'게일: ':'아스타리온: ')+m.t).join('\n')}],400);
+      const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)); dt=Math.max(-1,Math.min(1,j.trust|0)); memo=String(j.memory||'').slice(0,60) }catch(e){}
+  }
+  fx=[]; if(dt) trust(dt*2); if(memo) s.flags.astMem=memo;
+  const text=c.msgs.map(m=>m.r==='g'?`게일: “${m.t}”`:`아스타리온: ${m.t.replace(/\*([^*]+)\*/g,'($1)')}`).join('\n\n')||'아무 말도 오가지 않았다. 불꽃만 오래 튀었다.';
+  pushBlock({title:'모닥불 곁의 대화',loc:'야영지 · 모닥불',img:null,pre:null,fx,roll:null,text});
+  s.chat=null; ui.sheet=null; closeSheet(); animate=false; save(); render();
+}
+async function writeDiary(){
+  const btn=$('#diary'); if(btn){btn.disabled=true;btn.textContent='게일이 일기를 쓰는 중…'}
+  const seenT=[...new Set(s.seen.map(id=>{const e=byId(id);return e&&e.t}).filter(Boolean))].slice(-14);
+  const inst=`너는 발더스 게이트 3의 게일이다. 워터딥의 위저드, 미스트라의 옛 연인, 가슴에 굶주린 오브를 품었다. 말이 많고 박식하며 위트 있고 자조적이다. 타라는 그의 트레심 고양이다.
+지금 막 하나를 마친 밤, 일기를 쓴다. 한국어, 1인칭, 일기체. 400~600자. 아래 기록에 있는 사건과 사람만 쓰고 지어내지 마라. 아스타리온 이야기가 있으면 관계 단계에 맞는 수위로만. 마지막 문장은 다음 여정에 대한 한 줄.`;
+  const ctx=`막: ${A().label} ${A().name}\n엔딩: ${s.ending}\n막 요약:\n${(s.endLines||[]).join('\n')}\n지나온 장면: ${seenT.join(', ')}\n동료: ${s.party.join(', ')}\n아스타리온 관계: ${(s.rstage||0)}단계${s.flags.astMem?' / 기억: '+s.flags.astMem:''}`;
+  try{ const t=await aiCall(inst,[{role:'user',content:ctx}],1600); s.diary=Object.assign({},s.diary,{[s.act]:t}); codex.diaries=(codex.diaries||[]).concat([{act:s.act,title:s.ending,text:t}]).slice(-12); save(); animate=false; render() }
+  catch(e){ if(btn){btn.disabled=false;btn.textContent='다시 시도 · '+e.message.slice(0,40)} }
+}
+
+window.__gale={get s(){return s},choose,cont,newGame,flip,begin,FEED,byId,nodeOf,choicesOf,usable,lose,orb,hp,fx:()=>fx};
+load(); render();
+}

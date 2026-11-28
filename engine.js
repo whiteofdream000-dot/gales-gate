@@ -389,7 +389,7 @@ document.getElementById('main').addEventListener('click',e=>{ if(typing && !e.ta
 /* ---------- 하단 패널 서랍 ---------- */
 const CHEV='<button class="chev" id="dw-close" aria-label="닫기"><svg viewBox="0 0 18 18"><path d="M2 6h2v2h2v2h2v2h2v-2h2V8h2V6h2v2h-2v2h-2v2h-2v2H8v-2H6v-2H4V8H2z" fill="#fcfaf0"/></svg></button>';
 function chatFab(){ const f=$('#chatfab'); if(f) f.hidden=!(s&&s.chat&&!s.chat.done&&ui.sheet!=='chat') }
-function openSheet(k){ if(ui.sheet===k){ closeSheet(); return } ui.sheet=k; ui.sel=null; ui.confirm=false; $('#veil').classList.add('open'); $('#panel').classList.add('open'); drawSheet(); chatFab() }
+function openSheet(k){ if(ui.sheet===k){ closeSheet(); return } ui.sheet=k; ui.sel=null; ui.confirm=false; ui.svConfirm=null; $('#veil').classList.add('open'); $('#panel').classList.add('open'); drawSheet(); chatFab() }
 function closeSheet(){ ui.sheet=null; setTimeout(chatFab,0); $('#veil').classList.remove('open'); const p=$('#panel'); if(p) p.classList.remove('open'); document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('on')) }
 const POTION={'치유 물약':1,'고급 치유 물약':2};
 const feedAmt=k=>Math.ceil((FEED[k]||1)/2);
@@ -447,7 +447,9 @@ function drawSheet(){
   }
   if(ui.sheet==='menu'){
     h=`<div class="dw" style="padding-top:20px"><button class="obtn" id="m-title">타이틀로</button><button class="obtn ${ui.confirm?'pri':''}" id="m-new">${ui.confirm?'정말 새로 시작할까? 한 번 더':'새 여정 시작'}</button><p class="muted" style="text-align:center;margin:12px 0 0">진행 상황은 이 브라우저에 저장된다. 글이 나오는 중에 화면을 누르면 바로 전부 나온다.</p>
-    <div class="aiset"><h2 style="margin-top:22px">AI 설정</h2><p class="muted" style="margin:0 0 8px;font-size:12px;line-height:1.6">OpenAI API 키를 넣으면 아스타리온과 자유 대화, 막이 끝날 때 게일의 일기가 열린다. 키는 이 기기 브라우저에만 저장된다.</p>
+    <div class="aiset"><h2 style="margin-top:22px">저장 옮기기</h2><p class="muted" style="margin:0 0 8px;font-size:12px;line-height:1.6">진행 상황은 브라우저마다 따로 저장된다. 다른 기기나 링크에서 이어 하려면 저장 코드를 복사해서 거기서 불러온다.</p>
+    <button class="obtn" id="sv-copy">저장 코드 복사</button><textarea id="sv-in" rows="2" placeholder="여기에 저장 코드를 붙여 넣기"></textarea><button class="obtn" id="sv-load">${ui.svConfirm?'지금 진행이 덮어써진다. 한 번 더 누르면 불러온다':'저장 코드 불러오기'}</button><div class="muted" id="sv-msg" style="font-size:12px;margin-top:6px"></div>
+    <h2 style="margin-top:22px">AI 설정</h2><p class="muted" style="margin:0 0 8px;font-size:12px;line-height:1.6">OpenAI API 키를 넣으면 아스타리온과 자유 대화, 막이 끝날 때 게일의 일기가 열린다. 키는 이 기기 브라우저에만 저장된다.</p>
     <input id="ai-key" type="password" placeholder="sk-..." value="${esc(aiCfg().key||'')}" autocomplete="off"><input id="ai-model" placeholder="모델 (기본 gpt-5.6-luna)" value="${esc(aiCfg().model||'')}"><button class="obtn" id="ai-save">저장</button><button class="obtn" id="ai-test">연결 테스트</button><div class="muted" id="ai-msg" style="font-size:12px;margin-top:6px"></div></div>${CHEV}</div>`;
   }
   sh.innerHTML=h;
@@ -466,6 +468,8 @@ function drawSheet(){
   const cs=$('#chat-send'); if(cs) cs.onclick=()=>{const v=$('#chat-in').value.trim(); if(!v) return; s.chat.msgs.push({r:'g',t:v}); chatAsk()};
   const cr=$('#chat-retry'); if(cr) cr.onclick=chatAsk;
   const ce=$('#chat-end'); if(ce) ce.onclick=chatEnd;
+  const svc=$('#sv-copy'); if(svc) svc.onclick=async()=>{ const code='GALE1:'+btoa(unescape(encodeURIComponent(JSON.stringify({run:s,codex})))); const m=$('#sv-msg'); try{ await navigator.clipboard.writeText(code); m.textContent='복사했다. 다른 곳에서 붙여 넣으면 된다. ('+Math.round(code.length/1024)+'KB)' }catch(e){ const t=$('#sv-in'); t.value=code; t.select(); m.textContent='자동 복사가 막혀 있다. 칸 안의 코드를 길게 눌러 전부 복사해 줘.' } };
+  const svl=$('#sv-load'); if(svl) svl.onclick=()=>{ const m=$('#sv-msg'), raw=($('#sv-in').value||'').trim(); if(!raw.startsWith('GALE1:')){ m.textContent='저장 코드가 아니다. GALE1: 로 시작해야 한다.'; return } if(!ui.svConfirm){ ui.svConfirm=raw; drawSheet(); $('#sv-in').value=raw; return } try{ const d=JSON.parse(decodeURIComponent(escape(atob(ui.svConfirm.slice(6))))); if(!d.run||d.run.v!==6) throw 0; s=d.run; codex=Object.assign(codex||{},d.codex||{}); ui.svConfirm=null; save(); closeSheet(); animate=false; render(); toasts(['저장을 불러왔다']) }catch(e){ ui.svConfirm=null; drawSheet(); $('#sv-msg').textContent='코드가 손상됐다. 전체를 다시 복사해 줘.' } };
   const as=$('#ai-save'); if(as) as.onclick=()=>{localStorage.setItem(AIK,JSON.stringify({key:$('#ai-key').value.trim(),model:$('#ai-model').value.trim()}));$('#ai-msg').textContent='저장했다.'};
   const at=$('#ai-test'); if(at) at.onclick=async()=>{localStorage.setItem(AIK,JSON.stringify({key:$('#ai-key').value.trim(),model:$('#ai-model').value.trim()}));const m=$('#ai-msg');m.textContent='연결 중…';try{const t=await aiCall('한 단어로만 답하라.',[{role:'user',content:'안녕?'}],200);m.textContent='연결됨: '+t.slice(0,30)}catch(e){m.textContent='실패: '+e.message}};
 }

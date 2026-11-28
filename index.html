@@ -1019,6 +1019,11 @@ main{padding-bottom:40px}
 #panel .cm.g{background:#c0577a33;color:var(--cream);border-top-right-radius:4px;margin-left:28px}
 #panel textarea,#panel .aiset input{width:100%;box-sizing:border-box;background:#ffffff12;border:1px solid #ffffff30;border-radius:12px;color:var(--cream);padding:10px 12px;font:15px/1.5 var(--serif);margin-bottom:8px;resize:none}
 .story.diary{border-left:2px solid var(--rule);padding-left:14px}
+#panel details.cx>summary{list-style:none;cursor:pointer}
+#panel details.cx>summary::-webkit-details-marker{display:none}
+#panel .cxa{display:inline-block;width:7px;height:7px;margin-left:10px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s;opacity:.7}
+#panel details.cx[open] .cxa{transform:translateY(1px) rotate(-135deg)}
+#panel details.cx>.chips{margin-bottom:6px}
 #panel .eqbox{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
 #panel .eqcell{display:grid;align-content:start;gap:6px;min-height:112px;padding:12px;border-radius:14px;border:1.5px dashed #ffffff2e;background:#ffffff08;text-align:left;color:var(--cream2)}
 #panel .eqcell .eqn{font:400 12px/1 var(--px);color:var(--cream2);opacity:.8}

@@ -430,15 +430,14 @@ function drawSheet(){
     <div class="eqpick"><div class="eqh"><b>${nm0}</b><small>${cand.length?'눌러서 장착 · 다시 누르면 해제':'장착할 수 있는 물건이 없다.'}</small></div>${cand.length?`<div class="grid">${cand.map(k=>`<button class="k-item${k===cur0?' sel':''}" data-eq="${k}">${k}<small style="display:block;font-size:11px;color:var(--cream2);margin-top:4px">${EQUIP[k].txt}</small></button>`).join('')}</div>`:''}</div>${CHEV}</div>`;
   }
   if(ui.sheet==='codex'){
-    const seen=new Set(codex.events);
+    const seen=new Set(codex.events), cx=ui.cx||(ui.cx={tarot:1,end:1});
+    const sec=(k,label,val,body)=>`<details class="cx" data-cx="${k}" ${cx[k]?'open':''}><summary class="stat"><span>${label}</span><span>${val}<i class="cxa"></i></span></summary><div class="chips">${body}</div></details>`;
     h=`<div class="dw"><h2>모험 기록</h2>
     <div class="stat"><span>플레이 횟수</span><span>${codex.runs}</span></div>
     <div class="stat"><span>쓰러진 횟수</span><span>${codex.deaths}</span></div>
-    ${Object.values(ACTS).map(a=>{const ev=a.events.filter(e=>!e.filler);const n=ev.filter(e=>seen.has(e.id)).length;return `<div class="stat"><span>${a.label} 사건</span><span>${n} / ${ev.length}</span></div><div class="chips">${ev.map(e=>`<span class="${seen.has(e.id)?'':'no'}">${seen.has(e.id)?e.t:'???'}</span>`).join('')}</div>`}).join('')}
-    <div class="stat"><span>운명의 타로</span><span>${codex.tarot.length} / ${TAROT.length}</span></div>
-    <div class="chips">${TAROT.map((c,i)=>`<span class="${codex.tarot.includes(i)?'':'no'}">${codex.tarot.includes(i)?c.nm:'???'}</span>`).join('')}</div>
-    <div class="stat"><span>엔딩</span><span>${codex.endings.length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}</span></div>
-    <div class="chips">${codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>'}</div>${CHEV}</div>`;
+    ${Object.values(ACTS).map(a=>{const ev=a.events.filter(e=>!e.filler);const n=ev.filter(e=>seen.has(e.id)).length;return sec('act'+a.num,`${a.label} 사건`,`${n} / ${ev.length}`,ev.map(e=>`<span class="${seen.has(e.id)?'':'no'}">${seen.has(e.id)?e.t:'???'}</span>`).join(''))}).join('')}
+    ${sec('tarot','운명의 타로',`${codex.tarot.length} / ${TAROT.length}`,TAROT.map((c,i)=>`<span class="${codex.tarot.includes(i)?'':'no'}">${codex.tarot.includes(i)?c.nm:'???'}</span>`).join(''))}
+    ${sec('end','엔딩',`${codex.endings.length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}`,codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>')}${CHEV}</div>`;
   }
   if(ui.sheet==='chat'&&s.chat){
     const c=s.chat, gN=c.msgs.filter(m=>m.r==='g').length, left=4-gN;
@@ -463,6 +462,7 @@ function drawSheet(){
   const mt=$('#m-title'); if(mt) mt.onclick=()=>{closeSheet();save();s=null;render()};
   const mn=$('#m-new'); if(mn) mn.onclick=()=>{if(!ui.confirm){ui.confirm=true;drawSheet()}else newGame()};
   const cl=$('#dw-close'); if(cl) cl.onclick=closeSheet;
+  sh.querySelectorAll('details[data-cx]').forEach(d=>d.addEventListener('toggle',()=>{(ui.cx||(ui.cx={}))[d.dataset.cx]=d.open?1:0}));
   const cs=$('#chat-send'); if(cs) cs.onclick=()=>{const v=$('#chat-in').value.trim(); if(!v) return; s.chat.msgs.push({r:'g',t:v}); chatAsk()};
   const cr=$('#chat-retry'); if(cr) cr.onclick=chatAsk;
   const ce=$('#chat-end'); if(ce) ce.onclick=chatEnd;

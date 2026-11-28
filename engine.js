@@ -524,6 +524,7 @@ const STAGE_GUIDE=['1단계 경계와 탐색: 매력은 계산된 무기다. 거
 function astContext(){
   const st=s.rstage||1, f=s.flags, L=[];
   L.push(`지금은 ${A().label} ${A().name}. 관계는 ${STAGE_GUIDE[st-1]} 이 단계를 넘어서는 감정 표현은 하지 마라.`);
+  if(s.act===1&&s.prog<18) L.push('지금은 1막 초중반이다. 너는 아직 게일을 믿지 않는다. 그는 쓸 만한 위저드일 뿐이다. 진심, 과거, 고마움은 거의 내보이지 말고, 농담과 떠보기로 거리를 유지해라.');
   if(!f.astRevealed) L.push('중요: 너는 아직 게일에게 뱀파이어 스폰이라는 사실을 숨기고 있다. 먹지 않는 이유, 밤에 깨어 있는 이유 등은 능청스럽게 둘러대라. 절대 스스로 털어놓지 마라. 카자도르 이야기도 하지 마라.');
   if(f.toldAst) L.push('게일은 너에게 오브에 대해 털어놓았다.');
   if(f.bitten) L.push('너는 게일의 피를 마신 적이 있다.');

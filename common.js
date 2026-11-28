@@ -161,5 +161,5 @@ const equip = actNum!==1 ? {} : {
 };
 return {extend:actNum,events,uses,kinds,desc,dice,equip};
 };
-(window.GALE_ACTS = window.GALE_ACTS || []).push(G=>make(G,1), G=>make(G,2));
+(window.GALE_ACTS = window.GALE_ACTS || []).push(G=>make(G,1), G=>make(G,2), G=>make(G,3));
 })();

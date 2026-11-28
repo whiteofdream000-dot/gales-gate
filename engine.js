@@ -92,7 +92,7 @@ const GUARD={'카를라크':'카를라크가 당신 앞을 막아섰다. 엔진�
  '윌':'윌이 당신을 끌어안고 굴렀다. 대신 맞은 그의 등에서 피가 흘렀다. “영웅은... 친구를 버리지 않아.”',
  '할신':'곰으로 변한 할신이 당신을 등에 태우고 내달렸다. “아직이야, 게일. 아직 숲이 너를 놓지 않았네.”',
  '아스타리온':'아스타리온이 당신을 끌어당겼다. 칼날이 대신 그의 팔을 그었다. “다시는... 다시는 내 앞에서 죽지 마.”'};
-const HUNGERB={'자연의 고요':1,'마녀의 봉인':3,'잠든 오브':5};
+const HUNGERB={'황제의 보호':2,'자연의 고요':1,'마녀의 봉인':3,'잠든 오브':5};
 const ACTS = {};
 for(const f of (window.GALE_ACTS||[])){ const a=f(API);
   if(a.extend && ACTS[a.extend]){ const b=ACTS[a.extend]; b.events.push(...a.events); b.len+=a.addLen||0; b.endCount=(b.endingCount||0); b.endx=(b.endx||[]).concat(a.end?[a.end]:[]); if(a.part) b.part=a.part; for(const k of ['kinds','desc','feed','mates','dice','uses','equip']) if(a[k]) b[k]=Object.assign({},b[k]||{},a[k]); continue }
@@ -192,7 +192,7 @@ function actEnd(){
   const r=A().end(); if(A().endx){ const x=A().endx.flatMap(f=>f()); r.lines.splice(Math.max(0,r.lines.length-2),0,...x) }
   s.phase='end'; s.ending=r.title; s.endLines=r.lines;
   const key=`${s.act}막 · ${r.title}`;
-  if(!codex.endings.includes(key)) codex.endings.push(key);
+  if(!A().wip&&!codex.endings.includes(key)) codex.endings.push(key);
   animate=true; save(); render();
 }
 function newGame(){

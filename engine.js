@@ -346,7 +346,7 @@ function render(){
       const nextAct=ACTS[s.act+1];
       const ls=s.endLines||[], keyI=new Set([0,ls.length-2,ls.length-1]); ls.forEach((l,i)=>{ if(/관계 ·/.test(l)) keyI.add(i) });
       const keyL=ls.filter((l,i)=>keyI.has(i)), moreL=ls.filter((l,i)=>!keyI.has(i));
-      html=`<div class="page"><figure class="fig in">${scene('camp')}</figure><p class="loc">〈${s.act}막 종료 · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>이번 막에 있었던 일 ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈게일의 일기〉</p><div class="story diary">${PH(s.diary[s.act])}</div>`:''}
+      html=`<div class="page"><figure class="fig in">${scene('camp')}</figure><p class="loc">〈${s.act}막 종료 · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>이번 막에 있었던 일 ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈게일의 일기〉</p><div class="story diary">${diaryHTML(s.diary[s.act])}</div>`:''}
       <div class="fx"><div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
       <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?'<button class="ch go" id="diary">게일의 일기를 펼친다</button>':''}<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button><button class="ch go" id="again">새 회차 시작</button></div>`;
       after=()=>{ $('#again').onclick=newGame; const dy=$('#diary'); if(dy) dy.onclick=writeDiary; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
@@ -562,11 +562,18 @@ async function chatEnd(){
   pushBlock({title:'모닥불 곁의 대화',loc:'야영지 · 모닥불',img:null,pre:null,fx,roll:null,text});
   s.chat=null; ui.sheet=null; closeSheet(); animate=false; save(); render();
 }
+function diaryHTML(t){ const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean); return L.map((l,i)=>{ const e=esc(l); if(i===0&&/년|일|밤|DR/.test(l)) return `<p class="ddate">${e}</p>`; if(/^P\.?\s?P?\.?\s?S/i.test(l)) return `<p class="dps">${e}</p>`; if(/^[—-]\s?G/.test(l)) return `<p class="dsign">${e}</p>`; return `<p>${e}</p>` }).join('') }
 async function writeDiary(){
   const btn=$('#diary'); if(btn){btn.disabled=true;btn.textContent='게일이 일기를 쓰는 중…'}
   const seenT=[...new Set(s.seen.map(id=>{const e=byId(id);return e&&e.t}).filter(Boolean))].slice(-14);
   const inst=`너는 발더스 게이트 3의 게일이다. 워터딥의 위저드, 미스트라의 옛 연인, 가슴에 굶주린 오브를 품었다. 말이 많고 박식하며 위트 있고 자조적이다. 타라는 그의 트레심 고양이다.
-지금 막 하나를 마친 밤, 일기를 쓴다. 한국어, 1인칭, 일기체. 400~600자. 아래 기록에 있는 사건과 사람만 쓰고 지어내지 마라. 아스타리온 이야기가 있으면 관계 단계에 맞는 수위로만. 마지막 문장은 다음 여정에 대한 한 줄.`;
+지금 막 하나를 마친 밤, 일기를 쓴다. 한국어, 1인칭, 일기체. 본문 400~600자. 아래 기록에 있는 사건과 사람만 쓰고 지어내지 마라. 아스타리온 이야기가 있으면 관계 단계에 맞는 수위로만.
+형식을 정확히 지켜라:
+1줄: 날짜와 장소. 예) "데일력 1492년, 엘레인트 ${s.act===1?'9':'21'}일 밤 · ${s.act===1?'야생지의 모닥불 곁':'최후의 빛 여관 이층'}" (날짜는 이 형식, 장소는 기록에 맞게)
+본문: 여러 문단. 마지막 문단은 다음 여정에 대한 짧은 각오.
+서명 줄: "— G." 
+마지막: "P.S." 로 시작하는 한두 줄의 추신. 타라, 아스타리온, 동료, 혹은 사소하고 우스운 일에 대해. 필요하면 "P.P.S."를 하나 더 붙여도 된다.
+마크다운, 따옴표로 감싸기, 제목은 쓰지 마라.`;
   const ctx=`막: ${A().label} ${A().name}\n엔딩: ${s.ending}\n막 요약:\n${(s.endLines||[]).join('\n')}\n지나온 장면: ${seenT.join(', ')}\n동료: ${s.party.join(', ')}\n아스타리온 관계: ${(s.rstage||0)}단계${s.flags.astMem?' / 기억: '+s.flags.astMem:''}`;
   try{ const t=await aiCall(inst,[{role:'user',content:ctx}],1600); s.diary=Object.assign({},s.diary,{[s.act]:t}); codex.diaries=(codex.diaries||[]).concat([{act:s.act,title:s.ending,text:t}]).slice(-12); save(); animate=false; render() }
   catch(e){ if(btn){btn.disabled=false;btn.textContent='다시 시도 · '+e.message.slice(0,40)} }

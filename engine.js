@@ -183,6 +183,7 @@ function choose(i){
   s.phase='event'; animate=true; save(); render();
 }
 function cont(){
+  if(s.chat&&!s.chat.done){ openSheet('chat'); return }
   if(s.view.dead){ s.phase='death'; s.deadBy=s.view.dead; codex.deaths++; animate=true; save(); render(); return }
   go();
 }
@@ -367,7 +368,8 @@ function render(){
   m.classList.remove('enter');
   m.innerHTML=`<div class="log">${blocks}</div><div class="choices wait">${chs}<div class="pgno">- ${s.page} -</div></div><div class="tailpad"></div>`;
   m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ if(m.querySelector('.choices.leaving'))return; b.classList.add('hit'); m.querySelector('.choices').classList.add('leaving'); setTimeout(()=>choose(+b.dataset.i),reduce?0:260) });
-  if(s.chat&&!s.chat.done&&ui.sheet!=='chat'){ setTimeout(()=>{ openSheet('chat'); if(!s.chat.msgs.length&&!s.chat.busy) chatAsk() },600) }
+  chatFab();
+  if(s.chat&&!s.chat.done&&ui.sheet!=='chat'&&!s.chat.opened){ s.chat.opened=1; setTimeout(()=>{ openSheet('chat'); if(!s.chat.msgs.length&&!s.chat.busy) chatAsk() },600) }
   const cb=$('#cont'); if(cb) cb.onclick=()=>{ m.querySelector('.choices').classList.add('leaving'); setTimeout(cont,reduce?0:220) };
   const box=m.querySelector('.choices'), cur=m.querySelector('.blk.cur');
   dock(box);
@@ -386,8 +388,9 @@ document.getElementById('main').addEventListener('click',e=>{ if(typing && !e.ta
 
 /* ---------- 하단 패널 서랍 ---------- */
 const CHEV='<button class="chev" id="dw-close" aria-label="닫기"><svg viewBox="0 0 18 18"><path d="M2 6h2v2h2v2h2v2h2v-2h2V8h2V6h2v2h-2v2h-2v2h-2v2H8v-2H6v-2H4V8H2z" fill="#fcfaf0"/></svg></button>';
-function openSheet(k){ if(ui.sheet===k){ closeSheet(); return } ui.sheet=k; ui.sel=null; ui.confirm=false; $('#veil').classList.add('open'); $('#panel').classList.add('open'); drawSheet() }
-function closeSheet(){ ui.sheet=null; $('#veil').classList.remove('open'); const p=$('#panel'); if(p) p.classList.remove('open'); document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('on')) }
+function chatFab(){ const f=$('#chatfab'); if(f) f.hidden=!(s&&s.chat&&!s.chat.done&&ui.sheet!=='chat') }
+function openSheet(k){ if(ui.sheet===k){ closeSheet(); return } ui.sheet=k; ui.sel=null; ui.confirm=false; $('#veil').classList.add('open'); $('#panel').classList.add('open'); drawSheet(); chatFab() }
+function closeSheet(){ ui.sheet=null; setTimeout(chatFab,0); $('#veil').classList.remove('open'); const p=$('#panel'); if(p) p.classList.remove('open'); document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('on')) }
 const POTION={'치유 물약':1,'고급 치유 물약':2};
 const feedAmt=k=>Math.ceil((FEED[k]||1)/2);
 function bar(v,max){ return `<div class="bar"><i style="width:${Math.max(3,Math.min(100,v/max*100))}%"></i></div>` }
@@ -468,6 +471,7 @@ function drawSheet(){
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>openSheet(b.dataset.s));
 $('#veil').onclick=()=>{ if(ui.sheet!=='chat') closeSheet() };
+$('#chatfab').onclick=()=>{ if(s&&s.chat){ openSheet('chat'); if(!s.chat.msgs.length&&!s.chat.busy) chatAsk() } };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet!=='chat')closeSheet()});
 
 

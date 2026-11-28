@@ -1001,10 +1001,10 @@ main{padding-bottom:40px}
 
 /* ---------- 하단 가죽 패널 ---------- */
 #panel{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;z-index:7;background:var(--leather);border-radius:22px 22px 0 0;color:var(--cream);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 20px #2b23201f}
-#drawer{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.22,.9,.3,1)}
+#drawer{max-height:0;overflow:hidden;transition:max-height .4s ease-out}
 #panel.open #drawer{max-height:72vh;overflow:auto}
-#drawer>.dw{transform:translateY(36px);opacity:0;transition:transform .5s cubic-bezier(.22,.9,.3,1),opacity .35s ease}
-#panel.open #drawer>.dw{transform:none;opacity:1}
+#drawer>.dw{opacity:0;transition:opacity .3s ease-out}
+#panel.open #drawer>.dw{opacity:1}
 #recent{transition:max-height .35s ease,opacity .25s ease;max-height:90px}
 @media (prefers-reduced-motion: reduce){#drawer,#drawer>.dw,#recent{transition:none}}
 #recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;min-height:56px;padding:6px 8px 4px;border-bottom:1px solid #ffffff1f;margin:0 14px}

@@ -100,6 +100,7 @@ const events = [
 const forge = () => { lose('얼음 자루');lose('얼음 금속');lose('얼음 수정');gain('애도의 서리');return '자루에 금속을 감고 수정을 끼우자 서리가 피어올랐다. 애도의 서리. 위저드의 손에 꼭 맞는 지팡이다. (장비 칸에서 장착)' };
 const once = (k,txt,fn) => ({l:txt,ok:()=>!fl(k+'_'+S().act),why:'이번 막에선 이미 썼다.',fn:()=>{flag(k+'_'+S().act);return fn()}});
 const uses = actNum!==1 ? {} : {
+  '라샌더의 피':once('dawn','새벽의 빛을 부른다 · 체력 +2 (막마다 한 번)',()=>{hp(2,1);return '철퇴에서 새벽빛이 번졌다. 상처가 아침 이슬처럼 말라 갔다.'}),
   '치유 기도':once('pray','기도한다 · 체력 +2 (막마다 한 번)',()=>{hp(2,1);return '섀도하트에게 배운 기도. 따뜻한 빛이 상처를 덮었다.'}),
   '레이젤의 검술':once('lzstrike','일격을 준비한다 · 다음 판정 +3 (막마다 한 번)',()=>{gain('레이젤의 일격');return '레이젤의 목소리가 머릿속에 울렸다. “지금이다, 이스틱.”'}),
   '파수꾼의 맹세':once('wyoath','맹세를 부른다 · 오브 −1 (막마다 한 번)',()=>{orb(-1,1);return '윌의 계약 마력이 오브의 열기를 나눠 졌다.'}),
@@ -138,6 +139,8 @@ const equip = actNum!==1 ? {} : {
   '말러스의 수술칼':{slot:'hand',dice:2,hunger:-2,txt:'판정 +2 · 오브가 더 자주 굶주림'},
   '아다만틴 갑옷':{slot:'armor',maxHp:1,dice:1,txt:'최대 체력 +1 · 판정 +1'},
   '하퍼의 가죽 갑옷':{slot:'armor',maxHp:1,txt:'최대 체력 +1'},
+  '기스양키 반판 갑옷':{slot:'armor',maxHp:1,dice:1,txt:'최대 체력 +1 · 판정 +1'},
+  '수정 등불':{slot:'charm',hunger:1,txt:'오브 허기 간격 +1'},
   '애도의 서리':{slot:'hand',dice:2,hunger:1,txt:'판정 +2 · 오브 허기 간격 +1'},
   '수서 단검':{slot:'hand',dice:1,hunger:2,txt:'판정 +1 · 오브 허기 간격 +2'},
   '은반지':{slot:'ring',hunger:2,txt:'오브 허기 간격 +2'},

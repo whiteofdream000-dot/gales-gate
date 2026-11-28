@@ -1001,10 +1001,14 @@ main{padding-bottom:40px}
 
 /* ---------- 하단 가죽 패널 ---------- */
 #panel{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;z-index:7;background:var(--leather);border-radius:22px 22px 0 0;color:var(--cream);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 20px #2b23201f}
-#drawer{max-height:0;overflow:hidden;transition:max-height .35s ease}
+#drawer{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.22,.9,.3,1)}
 #panel.open #drawer{max-height:72vh;overflow:auto}
-#panel.open #recent{display:none}
+#drawer>.dw{transform:translateY(36px);opacity:0;transition:transform .5s cubic-bezier(.22,.9,.3,1),opacity .35s ease}
+#panel.open #drawer>.dw{transform:none;opacity:1}
+#recent{transition:max-height .35s ease,opacity .25s ease;max-height:90px}
+@media (prefers-reduced-motion: reduce){#drawer,#drawer>.dw,#recent{transition:none}}
 #recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;min-height:56px;padding:6px 8px 4px;border-bottom:1px solid #ffffff1f;margin:0 14px}
+#panel.open #recent{max-height:0;min-height:0;opacity:0;overflow:hidden;padding-top:0;padding-bottom:0;border-bottom-color:transparent}
 #recent button{font:400 14.5px/1.3 var(--px);color:var(--cream);padding:10px 4px;min-height:44px;text-align:center}
 #recent .empty{grid-column:1/-1;text-align:center;color:var(--cream2);font:400 13px var(--px)}
 #chatfab{position:fixed;z-index:40;right:14px;bottom:calc(env(safe-area-inset-bottom) + 150px);display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;background:var(--leather);color:var(--cream);font:400 12.5px/1 var(--px);box-shadow:0 6px 18px #2b232055;border:1.5px solid #c0577a}

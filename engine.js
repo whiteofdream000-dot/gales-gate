@@ -143,22 +143,6 @@ const ACH=[
 ];
 function checkAch(w){ codex.ach=codex.ach||[]; const got=[]; for(const [nm,,t] of ACH){ if(!codex.ach.includes(nm)&&t(w)){ codex.ach.push(nm); got.push(nm); coins(1) } } if(got.length) s.newAch=(s.newAch||[]).concat(got); return got }
 
-/* ---------- 야영 ---------- */
-const campOK=()=>s&&s.phase==='event'&&s.prog>=3&&!s.flags['camp_'+s.act]&&!(s.chat&&!s.chat.done)&&!(s.view&&s.view.dead);
-const CAMP_LINE={'섀도하트':'섀도하트가 와인 두 잔을 따랐다. 별 이야기를 하다가 그녀가 웃었다. 오랜만에 듣는 웃음이었다.','카를라크':'카를라크가 불을 더 크게 피웠다. “추우면 말해! 난 그게 문제가 아니라서!” 둘이서 한참 웃었다.','레이젤':'레이젤과 새벽까지 검술 연습을 했다. “위저드치고는 나쁘지 않군.” 칭찬이었다. 아마도.','윌':'윌이 블레이드의 모험담을 들려주었다. 반은 지어낸 이야기였다. 나머지 반이 더 재밌었다.','할신':'할신이 곰으로 변해 당신 옆에 누웠다. 따뜻했다. 코를 골았다.','타라':'타라를 무릎에 올리고 불을 보았다. “오늘은 봐줄게요.” 타라가 그르릉거렸다.'};
-function doCamp(k,who){
-  fx=[]; s.flags['camp_'+s.act]=1; let t='';
-  if(k==='mate'){
-    if(who==='아스타리온'){ const st=s.rstage||1; trust(2); s.appr[who]=(s.appr[who]||0)+2;
-      t=st>=4?'그가 당신 무릎을 베고 누웠다. 별을 세다가 “셋까지 세기 전에 잠들면 안 돼”라고 했다. 둘에서 잠든 건 그였다.':st>=3?'그가 말없이 당신 어깨에 망토를 걸쳐 주었다. “추워 보여서. 착각하지 마.” 그러고는 망토를 돌려받을 생각이 없어 보였다.':'그는 불 건너편에서 단검을 손질했다. 옆에 앉자 “심심했어?” 하고 비웃었다. 그래도 자리를 옮기지는 않았다.';
-      s.flags.astMem='야영지에서 단둘이 밤을 보냈다. '+t.slice(0,40); }
-    else { s.appr[who]=(s.appr[who]||0)+3; t=CAMP_LINE[who]||`${who}의 곁에서 밤늦도록 이야기를 나눴다.` }
-    fx.push(['up',`${who} 호감 상승`]);
-  } else if(k==='cook'){ const ing=['버섯','산딸기','와인'].find(x=>has(x)); if(ing){lose(ing);hp(3,1)}else hp(2,1); t=ing?`${ing}을(를) 넣고 끓인 저녁이 생각보다 그럴듯했다. 다들 한 그릇씩 더 먹었다.`:'남은 재료로 묽은 수프를 끓였다. 그래도 따뜻했다.' }
-  else if(k==='study'){ orb(-2,1); t='모두 잠든 뒤 혼자 마법서를 붙들었다. 오브의 맥동에 맞춰 주문을 외우자, 가슴의 허기가 조금 잦아들었다.' }
-  ui.campRes=t; save(); topbar(); drawSheet(); toasts(fx.map(f=>f[1]));
-}
-
 function rewardHTML(){ const a=[]; if(s.coinGain) a.push(`위더스의 동전 +${s.coinGain}`); if(s.newAch&&s.newAch.length) a.push('새 칭호: '+s.newAch.join(', ')); return a.length?`<div class="up">${esc(a.join(' · '))}</div>`:'' }
 /* ---------- 아스타리온의 편지 ---------- */
 async function writeLetter(){
@@ -367,8 +351,8 @@ function topbar(){
   t.innerHTML=`<div class="portrait"><div class="torn"></div><img src="assets/gale.webp" alt="게일"></div>
   <div class="meters"><div class="icons hearts${ch('hp')}" aria-label="체력 ${s.hp}/${s.maxHp}">${Array.from({length:s.maxHp},(_,i)=>heartSVG(i<s.hp)).join('')}</div>
   <div class="icons orbs${ch('orb')}" aria-label="오브 불안정 ${s.orb}/${ORB_MAX}">${Array.from({length:ORB_MAX},(_,i)=>orbSVG(i<s.orb,s.orb>=ORB_MAX-1)).join('')}</div></div>
-  <div class="side"><div class="g${ch('gold')}">${campOK()?'<button class="campbtn" id="campbtn" aria-label="야영지에서 쉬기"><img src="assets/fire.svg" alt=""></button>':''}${s.gold} G</div><div class="act">${A().label} · ${Math.min(s.prog,L)}/${L}</div><div class="prog"><i style="width:${Math.min(100,s.prog/L*100)}%"></i></div></div>`;
-  lastStats=now; const cb=$('#campbtn'); if(cb) cb.onclick=()=>{ui.campRes=null;openSheet('camp')};
+  <div class="side"><div class="g${ch('gold')}">${s.gold} G</div><div class="act">${A().label} · ${Math.min(s.prog,L)}/${L}</div><div class="prog"><i style="width:${Math.min(100,s.prog/L*100)}%"></i></div></div>`;
+  lastStats=now;
   drawRecent();
 }
 function drawRecent(){
@@ -521,15 +505,6 @@ function drawSheet(){
     ${sec('ach','칭호',`${(codex.ach||[]).length} / ${ACH.length}`,ACH.map(([nm,d])=>{const g=(codex.ach||[]).includes(nm);return g?`<span class="ttl${codex.title===nm?' on':''}" data-title="${esc(nm)}" title="${esc(d)}">${esc(nm)}</span>`:`<span class="no">???</span>`}).join(''))}
     <p class="muted" style="font-size:12px;margin:6px 0 0">얻은 칭호를 누르면 타이틀 화면에 단다. 위더스의 동전 ${codex.coins||0}닢.</p>${CHEV}</div>`;
   }
-  if(ui.sheet==='camp'){
-    const who=s.party.filter(p=>p!=='게일');
-    h=ui.campRes?`<div class="dw"><h2>야영지의 밤</h2><div class="story"><p>${esc(ui.campRes)}</p></div><button class="obtn pri" id="camp-ok">불을 끈다</button></div>`
-     :`<div class="dw"><h2>야영지에서 쉬기</h2><figure class="fig in" style="margin:4px 0 10px"><img class="scene-img" src="assets/scene/camprest_lt.webp" alt=""></figure><p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.6">막마다 한 번, 하룻밤을 어떻게 보낼지 고른다.</p>
-     ${who.map(p=>`<button class="obtn" data-camp="mate" data-who="${p}">${p}의 곁에서 밤을 보낸다</button>`).join('')}
-     <button class="obtn" data-camp="cook">따뜻한 저녁을 만든다 · 체력 회복</button>
-     <button class="obtn" data-camp="study">혼자 마법서를 붙든다 · 오브 −2</button>
-     ${aiOn()&&has('아스타리온')?'<button class="obtn pri" data-camp="chat">아스타리온과 모닥불 대화 (AI)</button>':''}${CHEV}</div>`;
-  }
   if(ui.sheet==='chat'&&s.chat){
     const c=s.chat, gN=c.msgs.filter(m=>m.r==='g').length, left=4-gN;
     h=`<div class="dw chat"><h2>모닥불 곁 · 아스타리온</h2><div class="chatlog">${c.msgs.map(m=>`<div class="cm ${m.r}">${esc(m.t).replace(/\*([^*]+)\*/g,'<i style="opacity:.7">$1</i>')}</div>`).join('')}${c.busy?'<div class="cm a muted">…</div>':''}${c.err?`<div class="muted" style="color:#e9a">연결 실패: ${esc(c.err)}</div>`:''}</div>
@@ -555,8 +530,6 @@ function drawSheet(){
   const mt=$('#m-title'); if(mt) mt.onclick=()=>{closeSheet();save();s=null;render()};
   const mn=$('#m-new'); if(mn) mn.onclick=()=>{if(!ui.confirm){ui.confirm=true;drawSheet()}else newGame()};
   const cl=$('#dw-close'); if(cl) cl.onclick=closeSheet;
-  sh.querySelectorAll('[data-camp]').forEach(b=>b.onclick=()=>{ const k=b.dataset.camp; if(k==='chat'){ s.flags['camp_'+s.act]=1; openChat(); save(); closeSheet(); topbar(); render(); return } doCamp(k,b.dataset.who) });
-  const co=$('#camp-ok'); if(co) co.onclick=()=>{ui.campRes=null;closeSheet()};
   sh.querySelectorAll('[data-title]').forEach(b=>b.onclick=()=>{ codex.title=codex.title===b.dataset.title?null:b.dataset.title; save(); drawSheet() });
   sh.querySelectorAll('details[data-cx]').forEach(d=>d.addEventListener('toggle',()=>{(ui.cx||(ui.cx={}))[d.dataset.cx]=d.open?1:0}));
   const cs=$('#chat-send'); if(cs) cs.onclick=()=>{const v=$('#chat-in').value.trim(); if(!v) return; s.chat.msgs.push({r:'g',t:v}); chatAsk()};

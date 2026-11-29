@@ -99,6 +99,77 @@ for(const f of (window.GALE_ACTS||[])){ const a=f(API);
   ACTS[a.num]=a }
 const KIND={}, DESC={}, FEED={}, MATES={}, DICE={}, USES={}, EQUIP={}; const ONESHOT=['가면의 힘','레이젤의 일격'];
 for(const a of Object.values(ACTS)){ if(a.romance) ROM=a.romance; Object.assign(KIND,a.kinds); Object.assign(DESC,a.desc); Object.assign(FEED,a.feed||{}); Object.assign(MATES,a.mates||{}); Object.assign(DICE,a.dice||{}); Object.assign(USES,a.uses||{}); Object.assign(EQUIP,a.equip||{}) }
+/* ---------- 위더스의 잡화점 (회차 보상) ---------- */
+const WSHOP=[
+ {id:'jar',nm:'위더스의 빈 단지',p:3,d:'금화 +120으로 시작. 단지는 분명 비어 있었는데 금화가 들어 있었다.',fn:()=>gold(120)},
+ {id:'band',nm:'덜 마른 미라 붕대',p:2,d:'치유 물약 둘을 들고 시작. 붕대가 왜 축축한지는 묻지 않기로 한다.',fn:()=>{gain('치유 물약');gain('치유 물약')}},
+ {id:'cat',nm:'고양이 모양 해골 장식',p:2,d:'오브 허기가 1걸음 느려진다. 타라는 이걸 몹시 불쾌해한다.',fn:()=>gain('고양이 해골 장식')},
+ {id:'receipt',nm:'반품된 지옥 영수증',p:2,d:'한 번만 판정 +3. 라파엘의 서명이 있다. 아마 위조다.',fn:()=>gain('지옥 영수증')},
+ {id:'egg',nm:'“먹지 마시오”라고 적힌 알',p:2,d:'아울베어 알을 들고 시작한다. 아마도 아울베어 알이다.',fn:()=>gain('아울베어 알')},
+ {id:'ring',nm:'이름 모를 망자의 반지',p:3,d:'판정 +1 반지. 전 주인이 아직 이걸 찾아다닌다는 소문이 있다.',fn:()=>gain('망자의 반지')},
+ {id:'letters',nm:'죽은 음유시인의 연애편지 묶음',p:3,d:'낭만주의자로 시작. 첫 장부터 표절이다.',fn:()=>gain('낭만주의자')},
+ {id:'lid',nm:'관 뚜껑 방패',p:4,d:'최대 체력 +1 갑옷. 위더스의 관 뚜껑을 잘라 만들었다. 본인은 모르는 척한다.',fn:()=>gain('관 뚜껑 방패')},
+ {id:'coffin',nm:'두 번째 관 예약권',p:5,d:'위더스의 가호를 받고 시작. 쓰러지면 한 번 일으켜 준다.',fn:()=>gain('위더스의 가호')},
+ {id:'bone',nm:'위더스의 새끼발가락뼈',p:6,d:'모든 판정 +1. 그가 왜 이걸 파는지는 묻지 마라.',fn:()=>gain('위더스의 뼈')}
+];
+Object.assign(KIND,{'망자의 반지':'item','관 뚜껑 방패':'item','고양이 해골 장식':'status','지옥 영수증':'status','위더스의 뼈':'status'});
+Object.assign(DESC,{'망자의 반지':'위더스에게 산 반지. 전 주인이 아직 찾아다닌다. 판정 +1.','관 뚜껑 방패':'위더스의 관 뚜껑을 잘라 만든 방패. 최대 체력 +1.','고양이 해골 장식':'고양이 모양 해골. 오브가 이걸 무서워하는 것 같다. 오브 허기 1걸음 느려짐.','지옥 영수증':'라파엘의 서명이 든 반품 영수증. 한 번만 판정 +3.','위더스의 뼈':'위더스의 새끼발가락뼈. 모든 판정 +1. 그는 아직 걸을 수 있다.'});
+Object.assign(EQUIP,{'망자의 반지':{slot:'ring',dice:1,txt:'판정 +1'},'관 뚜껑 방패':{slot:'armor',maxHp:1,txt:'최대 체력 +1'}});
+Object.assign(DICE,{'지옥 영수증':3,'위더스의 뼈':1}); ONESHOT.push('지옥 영수증'); HUNGERB['고양이 해골 장식']=1;
+const coins=n=>{ codex.coins=(codex.coins||0)+n; if(s) s.coinGain=(s.coinGain||0)+n };
+
+/* ---------- 칭호 ---------- */
+const F=k=>s.flags[k], EL=t=>(s.endLines||[]).some(l=>l.includes(t));
+const ACH=[
+ ['야생지를 건넌 자','1막을 끝냈다',w=>w==='end'&&s.act>=1],
+ ['그림자를 걷어 낸 자','2막을 끝냈다',w=>w==='end'&&s.act>=2],
+ ['발더스 게이트의 영웅','새로운 새벽을 열었다',w=>w==='end'&&EL('세계 · 새로운 새벽')],
+ ['별이 된 위저드','오브를 터뜨려 세상을 구했다',()=>F('galeSacrifice')],
+ ['새 마법의 신','카서스의 왕관을 썼다',()=>F('galeGod')],
+ ['카자도르를 쓰러뜨린 자','자르 궁전의 주인을 끌어내렸다',()=>F('cazDown')],
+ ['칠천의 형제를 살린 자','아스타리온이 승천하지 않았다',()=>F('astNoAscend')],
+ ['세 번째 생일','무덤가에서 밤을 보냈다',()=>F('astBond5')&&F('astNoAscend')],
+ ['매일 묻고 매일 거절하는','붉은 서약을 맺었다',()=>F('redVow')],
+ ['피를 강요하지 않은 자','아라즈 앞에서 그의 선택을 존중했다',()=>F('arajRefused')],
+ ['파도 어머니','파도의 어머니 예복을 얻었다',()=>has('파도의 어머니 예복')],
+ ['볼로의 독자','사인된 볼로의 책을 손에 넣었다',()=>has('사인된 볼로의 책')],
+ ['아울베어 아빠','새끼 아울베어를 데려왔다',()=>F('cub')||has('새끼 아울베어')],
+ ['버나드의 벗','비전의 탑의 시를 완성했다',()=>F('bernFriend')],
+ ['엘민스터에게는 비밀','엘민스터의 도서관에 들어갔다',()=>s.seen.includes('r3_elmroom')],
+ ['보랏빛 섬광','오브의 허기에 삼켜졌다',w=>w==='death'&&s.deadBy==='orb'],
+ ['열 번 쓰러진 위저드','열 번 쓰러졌다',()=>codex.deaths>=10],
+ ['위더스의 단골','잡화점에서 동전 15개를 썼다',()=>(codex.spent||0)>=15],
+ ['아무도 잃지 않은 세계','아무도 잃지 않았다',w=>w==='end'&&EL('히든 · 아무도 잃지 않은 세계')]
+];
+function checkAch(w){ codex.ach=codex.ach||[]; const got=[]; for(const [nm,,t] of ACH){ if(!codex.ach.includes(nm)&&t(w)){ codex.ach.push(nm); got.push(nm); coins(1) } } if(got.length) s.newAch=(s.newAch||[]).concat(got); return got }
+
+/* ---------- 야영 ---------- */
+const campOK=()=>s&&s.phase==='event'&&s.prog>=3&&!s.flags['camp_'+s.act]&&!(s.chat&&!s.chat.done)&&!(s.view&&s.view.dead);
+const CAMP_LINE={'섀도하트':'섀도하트가 와인 두 잔을 따랐다. 별 이야기를 하다가 그녀가 웃었다. 오랜만에 듣는 웃음이었다.','카를라크':'카를라크가 불을 더 크게 피웠다. “추우면 말해! 난 그게 문제가 아니라서!” 둘이서 한참 웃었다.','레이젤':'레이젤과 새벽까지 검술 연습을 했다. “위저드치고는 나쁘지 않군.” 칭찬이었다. 아마도.','윌':'윌이 블레이드의 모험담을 들려주었다. 반은 지어낸 이야기였다. 나머지 반이 더 재밌었다.','할신':'할신이 곰으로 변해 당신 옆에 누웠다. 따뜻했다. 코를 골았다.','타라':'타라를 무릎에 올리고 불을 보았다. “오늘은 봐줄게요.” 타라가 그르릉거렸다.'};
+function doCamp(k,who){
+  fx=[]; s.flags['camp_'+s.act]=1; let t='';
+  if(k==='mate'){
+    if(who==='아스타리온'){ const st=s.rstage||1; trust(2); s.appr[who]=(s.appr[who]||0)+2;
+      t=st>=4?'그가 당신 무릎을 베고 누웠다. 별을 세다가 “셋까지 세기 전에 잠들면 안 돼”라고 했다. 둘에서 잠든 건 그였다.':st>=3?'그가 말없이 당신 어깨에 망토를 걸쳐 주었다. “추워 보여서. 착각하지 마.” 그러고는 망토를 돌려받을 생각이 없어 보였다.':'그는 불 건너편에서 단검을 손질했다. 옆에 앉자 “심심했어?” 하고 비웃었다. 그래도 자리를 옮기지는 않았다.';
+      s.flags.astMem='야영지에서 단둘이 밤을 보냈다. '+t.slice(0,40); }
+    else { s.appr[who]=(s.appr[who]||0)+3; t=CAMP_LINE[who]||`${who}의 곁에서 밤늦도록 이야기를 나눴다.` }
+    fx.push(['up',`${who} 호감 상승`]);
+  } else if(k==='cook'){ const ing=['버섯','산딸기','와인'].find(x=>has(x)); if(ing){lose(ing);hp(3,1)}else hp(2,1); t=ing?`${ing}을(를) 넣고 끓인 저녁이 생각보다 그럴듯했다. 다들 한 그릇씩 더 먹었다.`:'남은 재료로 묽은 수프를 끓였다. 그래도 따뜻했다.' }
+  else if(k==='study'){ orb(-2,1); t='모두 잠든 뒤 혼자 마법서를 붙들었다. 오브의 맥동에 맞춰 주문을 외우자, 가슴의 허기가 조금 잦아들었다.' }
+  ui.campRes=t; save(); topbar(); drawSheet(); toasts(fx.map(f=>f[1]));
+}
+
+function rewardHTML(){ const a=[]; if(s.coinGain) a.push(`위더스의 동전 +${s.coinGain}`); if(s.newAch&&s.newAch.length) a.push('새 칭호: '+s.newAch.join(', ')); return a.length?`<div class="up">${esc(a.join(' · '))}</div>`:'' }
+/* ---------- 아스타리온의 편지 ---------- */
+async function writeLetter(){
+  const btn=$('#letter'); if(btn){btn.disabled=true;btn.textContent='아스타리온이 편지를 쓰는 중…'}
+  const inst=AST_BRIEF+`\n\n[지금 할 일]\n모든 것이 끝나고 여섯 달 뒤, 위더스의 잔치가 끝난 밤이다. 너(아스타리온)는 게일에게 편지를 쓴다. 한국어 반말, 너의 말투 그대로(우아하고 비꼬지만, 관계 단계만큼만 솔직하게).
+아래 엔딩의 세계·게일·관계 축을 반드시 반영하라. 게일이 희생됐거나 신이 됐거나 마인드 플레이어가 됐다면 부치지 못할 편지가 된다. 친구 사이면 친구의 거리, 연인이면 연인의 거리. 승천 여부에 맞게.
+기록에 없는 사건은 지어내지 마라. 본문 300~500자, 여러 문단. 첫 줄은 “게일에게” 같은 호칭 한 줄. 서명은 쓰지 마라(따로 붙는다). 끝에 원하면 “P.S.”로 시작하는 추신 한 줄. 마크다운·따옴표 금지. 수위는 은근하게.`;
+  const ctx=`엔딩: ${s.ending}\n${(s.endLines||[]).slice(0,6).join('\n')}\n관계 단계: ${s.rstage||0}\n승천: ${s.flags.astAscended?'했다':s.flags.astNoAscend?'하지 않았다':'모름'}\n그의 기억: ${s.flags.astMem||'없음'}`;
+  try{ let t=await aiCall(inst,[{role:'user',content:ctx}],1600); t=String(t).replace(/\n*[—-]\s*A\.?\s*$/,'').trim(); s.astLetter=t+'\n\n— A.'; save(); animate=false; render() }
+  catch(e){ if(btn){btn.disabled=false;btn.textContent='다시 시도 · '+e.message.slice(0,40)} }
+}
 const ALL_EV = Object.values(ACTS).flatMap(a=>a.events.filter(e=>!e.filler));
 const A = () => ACTS[s.act];
 const byId = id => A().events.find(e=>e.id===id);
@@ -185,18 +256,19 @@ function choose(i){
 }
 function cont(){
   if(s.chat&&!s.chat.done){ openSheet('chat'); return }
-  if(s.view.dead){ s.phase='death'; s.deadBy=s.view.dead; codex.deaths++; animate=true; save(); render(); return }
+  if(s.view.dead){ s.phase='death'; s.deadBy=s.view.dead; codex.deaths++; coins(1); checkAch('death'); animate=true; save(); render(); return }
   go();
 }
 function actEnd(){
   const r=A().end(); if(A().endx){ const x=A().endx.flatMap(f=>f()); r.lines.splice(Math.max(0,r.lines.length-2),0,...x) }
   s.phase='end'; s.ending=r.title; s.endLines=r.lines; s.endImg=r.img||null;
-  for(const key of (r.keys||[`${s.act}막 · ${r.title}`])) if(!A().wip&&!codex.endings.includes(key)) codex.endings.push(key);
+  if(!A().wip){ coins(A().final?5:2); for(const key of (r.keys||[`${s.act}막 · ${r.title}`])) if(!codex.endings.includes(key)){ codex.endings.push(key); coins(1) } } checkAch('end');
   animate=true; save(); render();
 }
 function newGame(){
-  s=fresh(); codex.runs++; lastStats=null;
-  closeSheet(); scrollTo(0,0); go();
+  s=fresh(); codex.runs++; lastStats=null; ui.shop=0;
+  const cart=(codex.cart||[]).map(id=>WSHOP.find(w=>w.id===id)).filter(Boolean); fx=[]; cart.forEach(w=>w.fn()); fx=[]; codex.cart=[];
+  closeSheet(); scrollTo(0,0); go(); if(cart.length) toasts(['위더스가 챙겨 준 짐: '+cart.map(w=>w.nm).join(', ')]);
 }
 function flip(i){ s.flipped[i]=true; const k=s.cards[i]; if(!codex.tarot.includes(k)) codex.tarot.push(k); save(); render() }
 function begin(){ fx=[]; s.cards.forEach(k=>TAROT[k].fn()); fx=[]; go() }
@@ -295,8 +367,8 @@ function topbar(){
   t.innerHTML=`<div class="portrait"><div class="torn"></div><img src="assets/gale.webp" alt="게일"></div>
   <div class="meters"><div class="icons hearts${ch('hp')}" aria-label="체력 ${s.hp}/${s.maxHp}">${Array.from({length:s.maxHp},(_,i)=>heartSVG(i<s.hp)).join('')}</div>
   <div class="icons orbs${ch('orb')}" aria-label="오브 불안정 ${s.orb}/${ORB_MAX}">${Array.from({length:ORB_MAX},(_,i)=>orbSVG(i<s.orb,s.orb>=ORB_MAX-1)).join('')}</div></div>
-  <div class="side"><div class="g${ch('gold')}">${s.gold} G</div><div class="act">${A().label} · ${Math.min(s.prog,L)}/${L}</div><div class="prog"><i style="width:${Math.min(100,s.prog/L*100)}%"></i></div></div>`;
-  lastStats=now;
+  <div class="side"><div class="g${ch('gold')}">${campOK()?'<button class="campbtn" id="campbtn" aria-label="야영지에서 쉬기"><img src="assets/fire.svg" alt=""></button>':''}${s.gold} G</div><div class="act">${A().label} · ${Math.min(s.prog,L)}/${L}</div><div class="prog"><i style="width:${Math.min(100,s.prog/L*100)}%"></i></div></div>`;
+  lastStats=now; const cb=$('#campbtn'); if(cb) cb.onclick=()=>{ui.campRes=null;openSheet('camp')};
   drawRecent();
 }
 function drawRecent(){
@@ -319,8 +391,15 @@ function render(){
   if(!s || s.phase==='title'){
     $('#top').hidden=true; $('#panel').hidden=true; $('#fade').hidden=true; closeSheet();
     const c=savedRun();
-    m.innerHTML=`<div class="title"><div class="logo"><img src="assets/title_block.webp" alt="Gale's Gate · 길을 찾는 여정"></div><div class="btns">${c?'<button class="sign" id="cont">여정 이어하기</button>':''}<button class="sign" id="new">새 여정 시작하기</button></div><p class="note">발더스 게이트 3 비공식 팬 게임 · 플레이 ${codex.runs}회 · 사건 ${codex.events.length}/${ALL_EV.length} · 엔딩 ${codex.endings.length}</p></div>`;
-    $('#new').onclick=newGame; if(c) $('#cont').onclick=()=>{s=c;lastStats=null;render()};
+    if(ui.shop){ const cart=codex.cart||(codex.cart=[]), left=(codex.coins||0);
+      m.innerHTML=`<div class="page shop"><p class="loc">〈무너진 납골당 · 위더스의 잡화점〉</p><figure class="fig in">${scene('crypt')}</figure><div class="story"><p>“물건을 고르거라. 다음 여정에 챙겨 주마. 환불은 없다. 아니, 있다. 기분에 따라.”</p></div>
+      <div class="fx"><div>위더스의 동전 ${left}개 · 엔딩·칭호·죽음마다 쌓인다</div></div>
+      <div class="wshop">${WSHOP.map(w=>{const inC=cart.includes(w.id);return `<button class="witem${inC?' on':''}" data-w="${w.id}" ${!inC&&left<w.p?'disabled':''}><b>${w.nm}</b><span class="wp">${inC?'챙김 · 취소':w.p+'닢'}</span><small>${w.d}</small></button>`}).join('')}</div>
+      <div class="choices show"><button class="ch go" id="shopback">돌아간다</button></div></div>`;
+      m.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ const w=WSHOP.find(x=>x.id===b.dataset.w); const i=cart.indexOf(w.id); if(i>=0){cart.splice(i,1);codex.coins+=w.p;codex.spent=(codex.spent||0)-w.p} else if((codex.coins||0)>=w.p){cart.push(w.id);codex.coins-=w.p;codex.spent=(codex.spent||0)+w.p} save(); render() });
+      $('#shopback').onclick=()=>{ui.shop=0;render()}; scrollTo(0,0); return }
+    m.innerHTML=`<div class="title"><div class="logo"><img src="assets/title_block.webp" alt="Gale's Gate · 길을 찾는 여정"></div><div class="btns">${c?'<button class="sign" id="cont">여정 이어하기</button>':''}<button class="sign" id="new">새 여정 시작하기</button><button class="sign" id="shop">위더스의 잡화점 · ${codex.coins||0}닢${(codex.cart||[]).length?` · 챙긴 것 ${codex.cart.length}`:''}</button></div><p class="note">${codex.title?`〈${esc(codex.title)}〉 · `:''}발더스 게이트 3 비공식 팬 게임 · 플레이 ${codex.runs}회 · 사건 ${codex.events.length}/${ALL_EV.length} · 엔딩 ${codex.endings.length}</p></div>`;
+    $('#new').onclick=newGame; $('#shop').onclick=()=>{ui.shop=1;render()}; if(c) $('#cont').onclick=()=>{s=c;lastStats=null;render()};
     scrollTo(0,0); return;
   }
   topbar();
@@ -338,17 +417,17 @@ function render(){
     if(s.phase==='death'){
       const o=s.deadBy==='orb';
       html=`<div class="page"><figure class="fig in">${scene(o?'dream':'road')}</figure><p class="loc">〈여정의 끝 · ${o?'보랏빛 섬광':'쓰러진 위저드'}〉</p><div class="story">${PH((o?'오브의 허기는 끝내 채워지지 않았다. 마지막 순간 당신이 본 것은 하늘을 가르는 보랏빛, 그리고 그 빛 속으로 날아드는 은빛 날개였다.':'더는 일어설 수 없었다. 흐려지는 시야 너머로 타라가 당신 이름을 부르고 있었다.'))}${PH(`“지금까지 게일의 이야기였어요. 점수를 매기자면... 글쎄요. 제가 처음부터 반대했다는 것만 기록해 두죠.${o?' 위더스도 이건 못 고쳐요.':''} 그래도 다음엔 좀 더 잘하실 거예요. 언제나 그러셨으니까.”`)}</div>
-      <div class="fx"><div>겪은 사건 ${s.seen.length}개 · 진행도 ${s.prog}/${A().len} · ${s.page}쪽</div><div>모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div></div></div>
+      <div class="fx">${rewardHTML()}<div>겪은 사건 ${s.seen.length}개 · 진행도 ${s.prog}/${A().len} · ${s.page}쪽</div><div>모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div></div></div>
       <div class="choices wait"><button class="ch go" id="again">다시 해 보자</button></div>`;
       after=()=>$('#again').onclick=newGame;
     } else {
       const nextAct=ACTS[s.act+1];
       const fin=!!A().final, ls=s.endLines||[], keyI=new Set([0,ls.length-2,ls.length-1]); if(fin){ keyI.delete(ls.length-2); const h=ls.findIndex(l=>/여섯 달 뒤/.test(l)); if(h>=0){keyI.add(h);keyI.add(h+1);if(/히든 ·/.test(ls.join('\n')))keyI.add(h+2)} } ls.forEach((l,i)=>{ if(/^(관계|세계|게일|히든) ·/.test(l)) keyI.add(i) });
       const keyL=ls.filter((l,i)=>keyI.has(i)), moreL=ls.filter((l,i)=>!keyI.has(i));
-      html=`<div class="page"><figure class="fig in">${scene(s.endImg||'camp')}</figure><p class="loc">〈${fin?'최종장':s.act+'막 종료'} · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>${fin?'그 밖의 이야기':'이번 막에 있었던 일'} ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈${fin?'게일의 후일담':'게일의 일기'}〉</p><div class="story diary">${diaryHTML(s.diary[s.act])}</div>${aiOn()?'<button class="rewrite" id="diary">일기 다시 쓰기</button>':''}`:''}
-      <div class="fx"><div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
-      <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?`<button class="ch go" id="diary">${fin?'여섯 달 뒤, 게일의 후일담':'게일의 일기를 펼친다'}</button>`:''}${fin?'':`<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button>`}<button class="ch go" id="again">새 회차 시작</button></div>`;
-      after=()=>{ $('#again').onclick=newGame; const dy=$('#diary'); if(dy) dy.onclick=writeDiary; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
+      html=`<div class="page"><figure class="fig in">${scene(s.endImg||'camp')}</figure><p class="loc">〈${fin?'최종장':s.act+'막 종료'} · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>${fin?'그 밖의 이야기':'이번 막에 있었던 일'} ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈${fin?'게일의 후일담':'게일의 일기'}〉</p><div class="story diary">${diaryHTML(s.diary[s.act])}</div>${aiOn()?'<button class="rewrite" id="diary">일기 다시 쓰기</button>':''}`:''}${fin&&s.astLetter?`<p class="loc" style="margin-top:28px">〈아스타리온의 편지〉</p><div class="story diary letter">${diaryHTML(s.astLetter)}</div>${aiOn()?'<button class="rewrite" id="letter">편지 다시 받기</button>':''}`:''}
+      <div class="fx">${rewardHTML()}<div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
+      <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?`<button class="ch go" id="diary">${fin?'여섯 달 뒤, 게일의 후일담':'게일의 일기를 펼친다'}</button>`:''}${fin&&aiOn()&&!s.astLetter&&((s.rstage||0)>0||s.flags.astMem)?'<button class="ch go" id="letter">아스타리온의 편지를 뜯어 본다</button>':''}${fin?'':`<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button>`}<button class="ch go" id="again">새 회차 시작</button></div>`;
+      after=()=>{ $('#again').onclick=newGame; const dy=$('#diary'); if(dy) dy.onclick=writeDiary; const lt=$('#letter'); if(lt) lt.onclick=writeLetter; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.coinGain=0;s.newAch=[];s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
     }
     m.innerHTML=html+'<div class="tailpad"></div>'; after(); scrollTo(0,0);
     const chs=m.querySelector('.choices'); dock(chs);
@@ -438,7 +517,18 @@ function drawSheet(){
     <div class="stat"><span>쓰러진 횟수</span><span>${codex.deaths}</span></div>
     ${Object.values(ACTS).map(a=>{const ev=a.events.filter(e=>!e.filler);const n=ev.filter(e=>seen.has(e.id)).length;return sec('act'+a.num,`${a.label} 사건`,`${n} / ${ev.length}`,ev.map(e=>`<span class="${seen.has(e.id)?'':'no'}">${seen.has(e.id)?e.t:'???'}</span>`).join(''))}).join('')}
     ${sec('tarot','운명의 타로',`${codex.tarot.length} / ${TAROT.length}`,TAROT.map((c,i)=>`<span class="${codex.tarot.includes(i)?'':'no'}">${codex.tarot.includes(i)?c.nm:'???'}</span>`).join(''))}
-    ${sec('end','엔딩',`${codex.endings.length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}`,codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>')}${CHEV}</div>`;
+    ${sec('end','엔딩',`${codex.endings.length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}`,codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>')}
+    ${sec('ach','칭호',`${(codex.ach||[]).length} / ${ACH.length}`,ACH.map(([nm,d])=>{const g=(codex.ach||[]).includes(nm);return g?`<span class="ttl${codex.title===nm?' on':''}" data-title="${esc(nm)}" title="${esc(d)}">${esc(nm)}</span>`:`<span class="no">???</span>`}).join(''))}
+    <p class="muted" style="font-size:12px;margin:6px 0 0">얻은 칭호를 누르면 타이틀 화면에 단다. 위더스의 동전 ${codex.coins||0}닢.</p>${CHEV}</div>`;
+  }
+  if(ui.sheet==='camp'){
+    const who=s.party.filter(p=>p!=='게일');
+    h=ui.campRes?`<div class="dw"><h2>야영지의 밤</h2><div class="story"><p>${esc(ui.campRes)}</p></div><button class="obtn pri" id="camp-ok">불을 끈다</button></div>`
+     :`<div class="dw"><h2>야영지에서 쉬기</h2><p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.6">막마다 한 번, 하룻밤을 어떻게 보낼지 고른다.</p>
+     ${who.map(p=>`<button class="obtn" data-camp="mate" data-who="${p}">${p}의 곁에서 밤을 보낸다</button>`).join('')}
+     <button class="obtn" data-camp="cook">따뜻한 저녁을 만든다 · 체력 회복</button>
+     <button class="obtn" data-camp="study">혼자 마법서를 붙든다 · 오브 −2</button>
+     ${aiOn()&&has('아스타리온')?'<button class="obtn pri" data-camp="chat">아스타리온과 모닥불 대화 (AI)</button>':''}${CHEV}</div>`;
   }
   if(ui.sheet==='chat'&&s.chat){
     const c=s.chat, gN=c.msgs.filter(m=>m.r==='g').length, left=4-gN;
@@ -465,6 +555,9 @@ function drawSheet(){
   const mt=$('#m-title'); if(mt) mt.onclick=()=>{closeSheet();save();s=null;render()};
   const mn=$('#m-new'); if(mn) mn.onclick=()=>{if(!ui.confirm){ui.confirm=true;drawSheet()}else newGame()};
   const cl=$('#dw-close'); if(cl) cl.onclick=closeSheet;
+  sh.querySelectorAll('[data-camp]').forEach(b=>b.onclick=()=>{ const k=b.dataset.camp; if(k==='chat'){ s.flags['camp_'+s.act]=1; openChat(); save(); closeSheet(); topbar(); render(); return } doCamp(k,b.dataset.who) });
+  const co=$('#camp-ok'); if(co) co.onclick=()=>{ui.campRes=null;closeSheet()};
+  sh.querySelectorAll('[data-title]').forEach(b=>b.onclick=()=>{ codex.title=codex.title===b.dataset.title?null:b.dataset.title; save(); drawSheet() });
   sh.querySelectorAll('details[data-cx]').forEach(d=>d.addEventListener('toggle',()=>{(ui.cx||(ui.cx={}))[d.dataset.cx]=d.open?1:0}));
   const cs=$('#chat-send'); if(cs) cs.onclick=()=>{const v=$('#chat-in').value.trim(); if(!v) return; s.chat.msgs.push({r:'g',t:v}); chatAsk()};
   const cr=$('#chat-retry'); if(cr) cr.onclick=chatAsk;

@@ -524,7 +524,7 @@ function drawSheet(){
   if(ui.sheet==='camp'){
     const who=s.party.filter(p=>p!=='게일');
     h=ui.campRes?`<div class="dw"><h2>야영지의 밤</h2><div class="story"><p>${esc(ui.campRes)}</p></div><button class="obtn pri" id="camp-ok">불을 끈다</button></div>`
-     :`<div class="dw"><h2>야영지에서 쉬기</h2><figure class="fig in" style="margin:4px 0 10px">${scene('camprest')}</figure><p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.6">막마다 한 번, 하룻밤을 어떻게 보낼지 고른다.</p>
+     :`<div class="dw"><h2>야영지에서 쉬기</h2><figure class="fig in" style="margin:4px 0 10px"><img class="scene-img" src="assets/scene/camprest_lt.webp" alt=""></figure><p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.6">막마다 한 번, 하룻밤을 어떻게 보낼지 고른다.</p>
      ${who.map(p=>`<button class="obtn" data-camp="mate" data-who="${p}">${p}의 곁에서 밤을 보낸다</button>`).join('')}
      <button class="obtn" data-camp="cook">따뜻한 저녁을 만든다 · 체력 회복</button>
      <button class="obtn" data-camp="study">혼자 마법서를 붙든다 · 오브 −2</button>

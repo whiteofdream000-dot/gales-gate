@@ -999,5 +999,5 @@ const romance={who:'아스타리온',goneFlag:'astGiven',stages:['경계와 탐�
     if(st>=2&&P()>=18&&a>=26&&t>=16&&(fl('rJealous')||fl('rStar')||fl('rOrb')||fl('rScars')||fl('rRain')||fl('rNight')||fl('rDance')||fl('rRestraint'))) st=3;
     return Math.min(st,2) },
   memory:()=>fl('astMem')||'아직 함께한 기억이 많지 않다.'};
-return {num:1,label:'ACT I',name:'야생지',len:29,hunger:9,endingCount:11,romance,events,kinds,desc,feed,mates:mateInfo,dice:{'행운':2,'수호자의 가호':1,'잃어버린 한쪽 눈':-1},end};
+return {num:1,label:'ACT I',name:'야생지',len:29,hunger:10,endingCount:11,romance,events,kinds,desc,feed,mates:mateInfo,dice:{'행운':2,'수호자의 가호':1,'잃어버린 한쪽 눈':-1},end};
 });

@@ -195,7 +195,7 @@ const choicesOf = n => typeof n.ch==='function' ? n.ch() : (n.ch||[]);
 const reqs = c => c.req ? [].concat(c.req) : [];
 const usable = c => reqs(c).every(has) && (!c.need || c.need()) && (!c.ok || c.ok());
 const bonusOf = c => c.dice.b.filter(has);
-const dcOf = c => typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc;
+const dcOf = c => (typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc)+(A().dcUp||0);
 
 function choose(i){
   const e=byId(s.cur), n=nodeOf(e,s.view.node), c=choicesOf(n)[i];

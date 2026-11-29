@@ -526,7 +526,7 @@ function end(){
   else if(fl('nightsongDead')&&sh) title='다크 저스티시아의 동료';
   else if(fl('nightsongFree')) title='달빛을 풀어 준 밤';
   else if(fl('nightsongDead')) title='밤의 노래를 끊은 손';
-  if(fl('astKiss')&&ast()&&!has('왕관의 속삭임')) title='알았어, 라고 말하는 사이';
+  if(fl('astKiss')&&ast()&&!has('왕관의 속삭임')) title='싫다고 해도 괜찮은 사이';
   if(fl('orbBurst')) title='금이 간 심장';
 
   L.push(`케더릭 토름이 쓰러졌다. ${fl('nightsongFree')?'밤의 노래가 달오름 탑 위를 날며 그림자를 걷어 냈다. 수십 년 만에 이 땅에 해가 떴다.':'그림자 저주는 조금 옅어졌지만, 이 땅에 해는 아직 뜨지 않았다.'}`);

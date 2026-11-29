@@ -159,7 +159,7 @@ const A = () => ACTS[s.act];
 const byId = id => A().events.find(e=>e.id===id);
 const nodeOf = (e,k) => k==='start' ? e : e.nodes[k];
 
-function load(){ try{codex=JSON.parse(localStorage.getItem('gale-codex'))}catch(e){} codex = codex || {events:[],tarot:[],endings:[],runs:0,deaths:0} }
+function load(){ try{codex=JSON.parse(localStorage.getItem('gale-codex'))}catch(e){} codex = codex || {events:[],tarot:[],endings:[],runs:0,deaths:0}; codex.endings=codex.endings.map(k=>k==='2막 · 알았어, 라고 말하는 사이'?'2막 · 싫다고 해도 괜찮은 사이':k) }
 function savedRun(){ try{const r=JSON.parse(localStorage.getItem('gale-run')); return r&&r.v===6&&['event','tarot','end'].includes(r.phase)?r:null}catch(e){return null} }
 function save(){ try{localStorage.setItem('gale-codex',JSON.stringify(codex)); if(s) localStorage.setItem('gale-run',JSON.stringify(s))}catch(e){} }
 

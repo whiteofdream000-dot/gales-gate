@@ -1124,7 +1124,8 @@ main{padding-bottom:40px}
 .sign:active{transform:translateY(1px)}
 .title .note{position:absolute;bottom:14px;left:0;right:0;text-align:center;font:400 11px/1.6 var(--px);color:#fffffff0;text-shadow:0 1px 2px #0006}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.scene-img.portrait{max-height:440px;width:auto;max-width:100%;margin:0 auto;display:block}
+.fig .scene-img.portrait{width:min(88%,340px);height:auto;max-height:none;margin:0 auto;display:block}
+.fig .scene-img.portrait[src*="ast_scars"]{width:min(70%,250px)}
 .campbtn{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:6px;padding:0;border:1.5px solid #b5552f;border-radius:50%;background:#f4e6c8;vertical-align:middle;cursor:pointer;animation:campGlow 2.4s ease-in-out infinite}
 .campbtn img{width:15px;height:15px;image-rendering:pixelated}
 @keyframes campGlow{0%,100%{box-shadow:0 0 0 0 #e0884a00}50%{box-shadow:0 0 0 4px #e0884a33}}

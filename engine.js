@@ -139,7 +139,9 @@ const ACH=[
  ['보랏빛 섬광','오브의 허기에 삼켜졌다',w=>w==='death'&&s.deadBy==='orb'],
  ['열 번 쓰러진 위저드','열 번 쓰러졌다',()=>codex.deaths>=10],
  ['위더스의 단골','잡화점에서 동전 15개를 썼다',()=>(codex.spent||0)>=15],
- ['아무도 잃지 않은 세계','아무도 잃지 않았다',w=>w==='end'&&EL('히든 · 아무도 잃지 않은 세계')]
+ ['아무도 잃지 않은 세계','아무도 잃지 않았다',w=>w==='end'&&EL('히든 · 아무도 잃지 않은 세계')],
+ ['카서스의 시험대','하드 모드로 1막을 끝냈다',w=>w==='end'&&s.hard&&s.act>=1],
+ ['카서스를 넘어선 자','하드 모드로 최종 엔딩에 닿았다',w=>w==='end'&&s.hard&&A().final]
 ];
 function checkAch(w){ codex.ach=codex.ach||[]; const got=[]; for(const [nm,,t] of ACH){ if(!codex.ach.includes(nm)&&t(w)){ codex.ach.push(nm); got.push(nm); coins(1) } } if(got.length) s.newAch=(s.newAch||[]).concat(got); return got }
 
@@ -195,7 +197,7 @@ const choicesOf = n => typeof n.ch==='function' ? n.ch() : (n.ch||[]);
 const reqs = c => c.req ? [].concat(c.req) : [];
 const usable = c => reqs(c).every(has) && (!c.need || c.need()) && (!c.ok || c.ok());
 const bonusOf = c => c.dice.b.filter(has);
-const dcOf = c => (typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc)+(A().dcUp||0);
+const dcOf = c => (typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc)+(A().dcUp||0)+(s&&s.hard?3:0);
 
 function choose(i){
   const e=byId(s.cur), n=nodeOf(e,s.view.node), c=choicesOf(n)[i];
@@ -216,7 +218,7 @@ function choose(i){
     if(!s.seen.includes(e.id)) s.seen.push(e.id);
     s.last[e.id]=s.steps; if(!e.noProg){ s.prog++; s.steps++ }
     if(!e.noTick&&!e.noProg&&A().onStep) A().onStep();
-    if(!e.noTick&&!e.noProg){ const iv=(A().hunger||6)+(has('미스트라의 메아리')?2:0)+eqSum('hunger')+Object.entries(HUNGERB).reduce((a,[k,v])=>a+(has(k)?v:0),0); if(s.steps%iv===0){ fx.push(['down','오브가 굶주린다']); orb(1) } }
+    if(!e.noTick&&!e.noProg){ const iv=(A().hunger||6)-(s.hard?2:0)+(has('미스트라의 메아리')?2:0)+eqSum('hunger')+Object.entries(HUNGERB).reduce((a,[k,v])=>a+(has(k)?v:0),0); if(s.steps%iv===0){ fx.push(['down','오브가 굶주린다']); orb(1) } }
   }
   let dead=null;
   if(s.orb>=ORB_MAX){
@@ -226,7 +228,7 @@ function choose(i){
   }
   else if(s.hp<=0){
     if(has('강인함')&&!s.flags._tough){ s.flags._tough=1; s.hp=1; fx.push(['up','강인함 · 쓰러지기 직전에 버텨 냈다',1]) }
-    else if(!s.flags['guard_'+s.act] && s.party.some(p=>GUARD[p]&&(s.appr[p]||0)>=35)){ const g=s.party.filter(p=>GUARD[p]&&(s.appr[p]||0)>=35).sort((a,b)=>(s.appr[b]||0)-(s.appr[a]||0))[0]; s.flags['guard_'+s.act]=g; s.hp=1; fx.push(['up',`${g}이(가) 대신 막아섰다`,1]); text=(text?text+'\n\n':'')+GUARD[g] }
+    else if(!s.hard && !s.flags['guard_'+s.act] && s.party.some(p=>GUARD[p]&&(s.appr[p]||0)>=35)){ const g=s.party.filter(p=>GUARD[p]&&(s.appr[p]||0)>=35).sort((a,b)=>(s.appr[b]||0)-(s.appr[a]||0))[0]; s.flags['guard_'+s.act]=g; s.hp=1; fx.push(['up',`${g}이(가) 대신 막아섰다`,1]); text=(text?text+'\n\n':'')+GUARD[g] }
     else if(has('위더스의 가호')){ lose('위더스의 가호'); s.hp=2; fx.push(['up','위더스가 당신을 일으켜 세웠다',1]) }
     else dead='hp';
   }
@@ -246,11 +248,11 @@ function cont(){
 function actEnd(){
   const r=A().end(); if(A().endx){ const x=A().endx.flatMap(f=>f()); r.lines.splice(Math.max(0,r.lines.length-2),0,...x) }
   s.phase='end'; s.ending=r.title; s.endLines=r.lines; s.endImg=r.img||null;
-  if(!A().wip){ coins(A().final?5:2); for(const key of (r.keys||[`${s.act}막 · ${r.title}`])) if(!codex.endings.includes(key)){ codex.endings.push(key); coins(1) } } checkAch('end');
+  if(!A().wip){ coins((A().final?5:2)*(s.hard?2:1)); for(const k0 of (r.keys||[`${s.act}막 · ${r.title}`])){ const key=s.hard?k0+' ★':k0; if(!codex.endings.includes(key)){ codex.endings.push(key); coins(1) } } } checkAch('end');
   animate=true; save(); render();
 }
-function newGame(){
-  s=fresh(); codex.runs++; lastStats=null; ui.shop=0;
+function newGame(hard){
+  s=fresh(); s.hard=hard===true; codex.runs++; lastStats=null; ui.shop=0;
   const cart=(codex.cart||[]).map(id=>WSHOP.find(w=>w.id===id)).filter(Boolean); fx=[]; cart.forEach(w=>w.fn()); fx=[]; codex.cart=[];
   closeSheet(); scrollTo(0,0); go(); if(cart.length) toasts(['위더스가 챙겨 준 짐: '+cart.map(w=>w.nm).join(', ')]);
 }
@@ -351,7 +353,7 @@ function topbar(){
   t.innerHTML=`<div class="portrait"><div class="torn"></div><img src="assets/gale.webp" alt="게일"></div>
   <div class="meters"><div class="icons hearts${ch('hp')}" aria-label="체력 ${s.hp}/${s.maxHp}">${Array.from({length:s.maxHp},(_,i)=>heartSVG(i<s.hp)).join('')}</div>
   <div class="icons orbs${ch('orb')}" aria-label="오브 불안정 ${s.orb}/${ORB_MAX}">${Array.from({length:ORB_MAX},(_,i)=>orbSVG(i<s.orb,s.orb>=ORB_MAX-1)).join('')}</div></div>
-  <div class="side"><div class="g${ch('gold')}">${s.gold} G</div><div class="act">${A().label} · ${Math.min(s.prog,L)}/${L}</div><div class="prog"><i style="width:${Math.min(100,s.prog/L*100)}%"></i></div></div>`;
+  <div class="side"><div class="g${ch('gold')}">${s.gold} G</div><div class="act">${s.hard?'★ ':''}${A().label} · ${Math.min(s.prog,L)}/${L}</div><div class="prog"><i style="width:${Math.min(100,s.prog/L*100)}%"></i></div></div>`;
   lastStats=now;
   drawRecent();
 }
@@ -382,8 +384,8 @@ function render(){
       <div class="choices show"><button class="ch go" id="shopback">돌아간다</button></div></div>`;
       m.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ const w=WSHOP.find(x=>x.id===b.dataset.w); const i=cart.indexOf(w.id); if(i>=0){cart.splice(i,1);codex.coins+=w.p;codex.spent=(codex.spent||0)-w.p} else if((codex.coins||0)>=w.p){cart.push(w.id);codex.coins-=w.p;codex.spent=(codex.spent||0)+w.p} save(); render() });
       $('#shopback').onclick=()=>{ui.shop=0;render()}; scrollTo(0,0); return }
-    m.innerHTML=`<div class="title"><div class="logo"><img src="assets/title_block.webp" alt="Gale's Gate · 길을 찾는 여정"></div><div class="btns">${c?'<button class="sign" id="cont">여정 이어하기</button>':''}<button class="sign" id="new">새 여정 시작하기</button><button class="sign" id="shop">위더스의 잡화점 · ${codex.coins||0}닢${(codex.cart||[]).length?` · 챙긴 것 ${codex.cart.length}`:''}</button></div><p class="note">${codex.title?`〈${esc(codex.title)}〉 · `:''}발더스 게이트 3 비공식 팬 게임 · 플레이 ${codex.runs}회 · 사건 ${codex.events.length}/${ALL_EV.length} · 엔딩 ${codex.endings.length}</p></div>`;
-    $('#new').onclick=newGame; $('#shop').onclick=()=>{ui.shop=1;render()}; if(c) $('#cont').onclick=()=>{s=c;lastStats=null;render()};
+    m.innerHTML=`<div class="title"><div class="logo"><img src="assets/title_block.webp" alt="Gale's Gate · 길을 찾는 여정"></div><div class="btns">${c?'<button class="sign" id="cont">여정 이어하기</button>':''}<button class="sign" id="new">새 여정 시작하기</button><button class="sign hard" id="hard">카서스의 시험 · 하드</button><button class="sign" id="shop">위더스의 잡화점 · ${codex.coins||0}닢${(codex.cart||[]).length?` · 챙긴 것 ${codex.cart.length}`:''}</button></div><p class="note">${codex.title?`〈${esc(codex.title)}〉 · `:''}발더스 게이트 3 비공식 팬 게임 · 플레이 ${codex.runs}회 · 사건 ${codex.events.length}/${ALL_EV.length} · 엔딩 ${codex.endings.filter(k=>!k.endsWith('★')).length}${codex.endings.some(k=>k.endsWith('★'))?` · ★${codex.endings.filter(k=>k.endsWith('★')).length}`:''}</p></div>`;
+    $('#new').onclick=()=>newGame(false); $('#hard').onclick=()=>{ if(ui.hardAsk){ui.hardAsk=0;newGame(true)} else {ui.hardAsk=1; const b=$('#hard'); b.textContent='판정 +3 · 오브 허기 빠름 · 동료 보호 없음. 한 번 더 누르면 시작'} }; $('#shop').onclick=()=>{ui.shop=1;render()}; if(c) $('#cont').onclick=()=>{s=c;lastStats=null;render()};
     scrollTo(0,0); return;
   }
   topbar();
@@ -403,7 +405,7 @@ function render(){
       html=`<div class="page"><figure class="fig in">${scene(o?'dream':'road')}</figure><p class="loc">〈여정의 끝 · ${o?'보랏빛 섬광':'쓰러진 위저드'}〉</p><div class="story">${PH((o?'오브의 허기는 끝내 채워지지 않았다. 마지막 순간 당신이 본 것은 하늘을 가르는 보랏빛, 그리고 그 빛 속으로 날아드는 은빛 날개였다.':'더는 일어설 수 없었다. 흐려지는 시야 너머로 타라가 당신 이름을 부르고 있었다.'))}${PH(`“지금까지 게일의 이야기였어요. 점수를 매기자면... 글쎄요. 제가 처음부터 반대했다는 것만 기록해 두죠.${o?' 위더스도 이건 못 고쳐요.':''} 그래도 다음엔 좀 더 잘하실 거예요. 언제나 그러셨으니까.”`)}</div>
       <div class="fx">${rewardHTML()}<div>겪은 사건 ${s.seen.length}개 · 진행도 ${s.prog}/${A().len} · ${s.page}쪽</div><div>모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div></div></div>
       <div class="choices wait"><button class="ch go" id="again">다시 해 보자</button></div>`;
-      after=()=>$('#again').onclick=newGame;
+      after=()=>$('#again').onclick=()=>newGame(!!(s&&s.hard));
     } else {
       const nextAct=ACTS[s.act+1];
       const fin=!!A().final, ls=s.endLines||[], keyI=new Set([0,ls.length-2,ls.length-1]); if(fin){ keyI.delete(ls.length-2); const h=ls.findIndex(l=>/여섯 달 뒤/.test(l)); if(h>=0){keyI.add(h);keyI.add(h+1);if(/히든 ·/.test(ls.join('\n')))keyI.add(h+2)} } ls.forEach((l,i)=>{ if(/^(관계|세계|게일|히든) ·/.test(l)) keyI.add(i) });
@@ -411,7 +413,7 @@ function render(){
       html=`<div class="page"><figure class="fig in">${scene(s.endImg||'camp')}</figure><p class="loc">〈${fin?'최종장':s.act+'막 종료'} · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>${fin?'그 밖의 이야기':'이번 막에 있었던 일'} ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈${fin?'게일의 후일담':'게일의 일기'}〉</p><div class="story diary">${diaryHTML(s.diary[s.act])}</div>${aiOn()?'<button class="rewrite" id="diary">일기 다시 쓰기</button>':''}`:''}${fin&&s.astLetter?`<p class="loc" style="margin-top:28px">〈아스타리온의 편지〉</p><figure class="fig in">${scene('astletter')}</figure><div class="story diary letter">${diaryHTML(s.astLetter)}</div>${aiOn()?'<button class="rewrite" id="letter">편지 다시 받기</button>':''}`:''}
       <div class="fx">${rewardHTML()}<div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
       <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?`<button class="ch go" id="diary">${fin?'여섯 달 뒤, 게일의 후일담':'게일의 일기를 펼친다'}</button>`:''}${fin&&aiOn()&&!s.astLetter&&((s.rstage||0)>0||s.flags.astMem)?'<button class="ch go" id="letter">아스타리온의 편지를 뜯어 본다</button>':''}${fin?'':`<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act+1}막으로`:`${s.act+1}막 준비 중`}</button>`}<button class="ch go" id="again">새 회차 시작</button></div>`;
-      after=()=>{ $('#again').onclick=newGame; const dy=$('#diary'); if(dy) dy.onclick=writeDiary; const lt=$('#letter'); if(lt) lt.onclick=writeLetter; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.coinGain=0;s.newAch=[];s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
+      after=()=>{ $('#again').onclick=()=>newGame(!!(s&&s.hard)); const dy=$('#diary'); if(dy) dy.onclick=writeDiary; const lt=$('#letter'); if(lt) lt.onclick=writeLetter; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.coinGain=0;s.newAch=[];s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
     }
     m.innerHTML=html+'<div class="tailpad"></div>'; after(); scrollTo(0,0);
     const chs=m.querySelector('.choices'); dock(chs);
@@ -501,7 +503,7 @@ function drawSheet(){
     <div class="stat"><span>쓰러진 횟수</span><span>${codex.deaths}</span></div>
     ${Object.values(ACTS).map(a=>{const ev=a.events.filter(e=>!e.filler);const n=ev.filter(e=>seen.has(e.id)).length;return sec('act'+a.num,`${a.label} 사건`,`${n} / ${ev.length}`,ev.map(e=>`<span class="${seen.has(e.id)?'':'no'}">${seen.has(e.id)?e.t:'???'}</span>`).join(''))}).join('')}
     ${sec('tarot','운명의 타로',`${codex.tarot.length} / ${TAROT.length}`,TAROT.map((c,i)=>`<span class="${codex.tarot.includes(i)?'':'no'}">${codex.tarot.includes(i)?c.nm:'???'}</span>`).join(''))}
-    ${sec('end','엔딩',`${codex.endings.length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}`,codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>')}
+    ${sec('end','엔딩',`${codex.endings.filter(k=>!k.endsWith('★')).length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}`,codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>')}
     ${sec('ach','칭호',`${(codex.ach||[]).length} / ${ACH.length}`,ACH.map(([nm,d])=>{const g=(codex.ach||[]).includes(nm);return g?`<span class="ttl${codex.title===nm?' on':''}" data-title="${esc(nm)}" title="${esc(d)}">${esc(nm)}</span>`:`<span class="no">???</span>`}).join(''))}
     <p class="muted" style="font-size:12px;margin:6px 0 0">얻은 칭호를 누르면 타이틀 화면에 단다. 위더스의 동전 ${codex.coins||0}닢.</p>${CHEV}</div>`;
   }

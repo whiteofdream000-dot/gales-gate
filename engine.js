@@ -144,6 +144,84 @@ Object.assign(EQUIP,{'망자의 반지':{slot:'ring',dice:1,txt:'판정 +1'},'�
 Object.assign(DICE,{'지옥 영수증':3,'위더스의 뼈':1}); ONESHOT.push('지옥 영수증'); HUNGERB['고양이 해골 장식']=1; HUNGERB['허기 견디기']=2; HUNGERB['햇빛의 온기']=1;
 const coins=n=>{ codex.coins=(codex.coins||0)+n; if(s) s.coinGain=(s.coinGain||0)+n };
 
+
+/* ---------- 엔딩 도감 (힌트) ---------- */
+const ENDS=[
+ ['1막 · 살아남은 자','특별한 일 없이, 그저 살아서 숲을 지켜 냈을 때.'],
+ ['1막 · 모닥불이 넓어진 밤','모닥불 둘레가 비좁을 만큼 많은 동료와 함께 숲을 지켰을 때.'],
+ ['1막 · 천천히, 그러나 분명하게','그는 서두르지 않았다. 당신도. 축제의 밤, 빠져나가자는 그의 손짓에 응하지 않고 천천히 가기로 했다면.'],
+ ['1막 · 달빛 아래의 약속','축제의 불빛이 닿지 않는 숲 가장자리. 그가 “여기 있었으면 좋겠어”라고 말하는 곳까지 따라갔다면.'],
+ ['1막 · 마녀와의 거래','늪가 찻집의 다정한 노파에게 오브를 맡겨 본 적이 있다면.'],
+ ['1막 · 금이 간 봉인','고블린 부락의 결전을 오브의 힘으로 끝냈다면.'],
+ ['1막 · 금지된 길의 입구','금지된 지식과 야망, 그리고 네더릴의 길. 위저드가 가지 말아야 할 문을 열었다면.'],
+ ['1막 · 마지막 순간의 배신자','고블린 편에 섰다가, 마지막 순간 등을 돌렸다면.'],
+ ['1막 · 절대자의 축배','고블린 편에 서서 숲을 불태웠다면.'],
+ ['1막 · 공범의 축배','숲을 불태운 밤, 그 잔을 아스타리온과 부딪쳤다면.'],
+ ['2막 · 그림자를 걷어 낸 자','케더릭 토름을 쓰러뜨리고, 그림자를 걷어 냈을 때.'],
+ ['2막 · 달빛을 풀어 준 밤','탑 꼭대기에 갇힌 밤의 노래를 풀어 주었다면.'],
+ ['2막 · 밤의 노래를 끊은 손','탑 꼭대기의 밤의 노래를 죽였다면.'],
+ ['2막 · 다크 저스티시아의 동료','밤의 노래를 죽인 손이 섀도하트의 것이었다면.'],
+ ['2막 · 왕관을 본 위저드','군체 깊은 곳에서 카서스의 왕관을 보고, 눈을 떼지 못했다면.'],
+ ['2막 · 금이 간 심장','오브가 한 번 터질 뻔했다면.'],
+ ['2막 · 싫다고 해도 괜찮은 사이','달빛 언덕에서 그가 처음으로 무언가를 원한다고 말했을 때, 그 마음에 답했다면.'],
+ ['세계 · 새로운 새벽','두뇌를 무너뜨리고, 아무것도 지배하지 않았다면.'],
+ ['세계 · 마지막 별빛','누군가 별이 되어 하늘을 밝혔다면.'],
+ ['세계 · 새로운 절대자','두뇌 대신 누군가 왕관 아래 섰다면.'],
+ ['세계 · 저무는 세계','마지막 싸움에서 끝내 일어서지 못했다면.'],
+ ['게일 · 필멸자의 삶','왕관을 부수고, 오브 없는 삶을 받아들였다면.'],
+ ['게일 · 워터딥의 교수','모든 게 끝난 뒤, 탑으로 돌아가자고 했다면.'],
+ ['게일 · 야망의 신','왕관을 쓰고, 곁에 누군가 남아 있었다면.'],
+ ['게일 · 뒤틀린 야망','왕관을 쓰고, 아무도 붙잡지 않았다면.'],
+ ['게일 · 끝나지 않은 갈망','왕관을 부쉈지만 그 속삭임은 끝내 놓지 못했다면.'],
+ ['게일 · 이름 없는 영웅','가슴의 오브를 스스로 놓아 버렸다면.'],
+ ['게일 · 낯선 육신','두뇌를 막기 위해 스스로 촉수를 받아들였다면.'],
+ ['게일 · 절대자의 왕좌','왕관으로 두뇌의 남은 조각을 움켜쥐었다면.'],
+ ['관계 · 우리의 집','인간으로 남은 당신, 승천하지 않은 그. 돌아갈 곳이 한 곳이라면.'],
+ ['관계 · 너와 함께라면','인간으로 남은 당신, 승천하지 않은 그. 햇빛을 찾아 길을 떠났다면.'],
+ ['관계 · 붉은 서약','그는 영원을 묻고, 당신은 매일 아니라고 대답한다. 승천한 그 곁에 인간으로 남았다면.'],
+ ['관계 · 영원의 연인','신이 된 당신과 햇빛을 걷는 그. 영원히 곁에 있어 달라고 했다면.'],
+ ['관계 · 별들의 왕좌','신이 된 당신이 그에게 손을 내밀어 함께 올라왔다면.'],
+ ['관계 · 닿을 수 없는 별','당신이 더는 같은 세상에 있지 않게 되었다면.'],
+ ['관계 · 네가 없는 새벽','당신이 별이 되었고, 그는 남았다. 그만큼 깊은 사이였다면.'],
+ ['관계 · 오래된 친구','끝까지 함께했지만, 친구 이상은 아니었다면.'],
+ ['관계 · 갈라진 길','그가 곁에 없었거나, 서로를 믿지 못했다면.'],
+ ['히든 · 태양의 기적','새벽의 신의 피와 위저드의 고집. 함께 햇빛을 찾아 떠난 길 끝에서.'],
+ ['히든 · 신들의 황혼','카서스의 기록을 끝까지 품고, 신성을 나눠 가졌다면.'],
+ ['히든 · 영원한 밤','신이 된 위저드와 햇빛을 걷는 흡혈귀. 둘 다 더는 누구의 말도 듣지 않는다면.'],
+ ['히든 · 운명의 수레바퀴','처음 뒤집은 카드가 수레바퀴였고, 곁의 카드가 연인이나 별이었다면.'],
+ ['히든 · 아무도 잃지 않은 세계','누구 하나 잃지 않고, 구할 수 있는 모두를 구했다면.'],
+ ['히든 · 두 사람의 세계','끝까지 곁에 남은 사람이 단 한 명이었다면.'],
+ ['아스타리온 1막 · 햇빛 아래의 첫날','아스타리온으로, 무난하게 첫 막을 넘겼다면.'],
+ ['아스타리온 1막 · 허락받은 피','몰래가 아니라, 깨워서 물었다면.'],
+ ['아스타리온 1막 · 가면 아래의 얼굴','가면을 거의 다 내려놓았다면.'],
+ ['아스타리온 1막 · 가면을 쓴 채로','북소리가 울리는 밤, 혼자 숲을 빠져나왔다면.']
+];
+const REL_ENDS=ENDS.filter(([k])=>k.startsWith('관계 · ')).map(([k])=>k);
+const astUnlocked=()=>REL_ENDS.every(k=>codex.endings.includes(k)||codex.endings.includes(k+' ★'))||codex.astUnlock;
+function hintModal(i){ const [k,h]=ENDS[i]; const d=document.createElement('div'); d.className='hintm'; d.innerHTML=`<div class="hintbox"><p class="loc">〈${esc(k.split(' · ')[0])}〉</p><h3>???</h3><p>${esc(h)}</p><button class="obtn pri">닫기</button></div>`; d.onclick=ev=>{ if(ev.target===d||ev.target.tagName==='BUTTON') d.remove() }; document.body.appendChild(d) }
+
+/* ---------- 회차 목표 ---------- */
+const CHAL=[
+ ['맨손의 위저드','위더스의 짐 없이 시작해서 2막을 끝내라',(w,r)=>w==='end'&&s.act===2&&!s.flags._cart],
+ ['체력 만점의 귀환','체력이 가득 찬 채로 1막을 끝내라',(w)=>w==='end'&&s.act===1&&s.hp>=s.maxHp],
+ ['싫다고 해도 괜찮아','2막에서 아스타리온과 첫 입맞춤을 하라',(w)=>w==='end'&&s.act===2&&s.flags.astKiss],
+ ['그의 선택을 존중하라','달오름 탑에서 아스타리온의 거절을 존중하라',(w)=>s.flags.arajRefused],
+ ['무릎 꿇지 마','카자도르의 명령을 아스타리온과 함께 끊어 내라',(w)=>s.flags.cazBroken],
+ ['아무도 죽이지 않은 밤','자르 궁전에서 굶주린 형제들을 죽이지 않고 밀어내라',(w)=>s.flags.spawnSpared],
+ ['살아서 끝낸다','오브를 터뜨리지 않고 최종 엔딩에 닿아라',(w)=>w==='end'&&A().final&&!s.flags.galeSacrifice&&!s.flags.worldFall],
+ ['모닥불이 비좁도록','최종 엔딩에서 동료를 넷 이상 곁에 둬라',(w)=>w==='end'&&A().final&&s.party.filter(p=>p!=='타라').length>=4],
+ ['볼로의 열성 독자','사인된 볼로의 책을 손에 넣어라',()=>has('사인된 볼로의 책')],
+ ['파도 어머니의 이름으로','파도 어머니의 예복을 받아라',()=>has('파도의 어머니 예복')],
+ ['할신의 벗','할신의 신뢰를 얻어라',()=>has('할신의 신뢰')],
+ ['동료의 힘으로','마지막 전투에서 동료 기술을 두 번 이상 써라',()=>Object.keys(s.flags).filter(k=>k.startsWith('sk_')).length>=2]
+];
+const CHAL_AST=[
+ ['허락받은 첫 피','게일을 깨워서 피를 청하라',()=>s.flags.asked],
+ ['가면을 벗고','가면을 3 이하로 낮춘 채 1막을 끝내라',(w)=>w==='end'&&(s.flags.mask??8)<=3],
+ ['책 도둑','게일의 책을 빌렸다가 돌려줘라',()=>s.seen.includes('x_returnbook')]
+];
+function pickChal(){ const pool=s.pov==='ast'?CHAL_AST:CHAL; const done=codex.chal||[]; const left=pool.filter(([n])=>!done.includes(n)); const p=(left.length?left:pool)[Math.floor(Math.random()*(left.length||pool.length))]; s.chal=p[0] }
+function checkChal(w){ if(!s.chal||s.flags._chalDone) return; const pool=s.pov==='ast'?CHAL_AST:CHAL; const c=pool.find(([n])=>n===s.chal); if(!c) return; let ok=false; try{ok=!!c[2](w)}catch(_){}; if(ok){ s.flags._chalDone=1; codex.chal=(codex.chal||[]).concat(codex.chal&&codex.chal.includes(c[0])?[]:[c[0]]); coins(3); s.newAch=(s.newAch||[]).concat(['회차 목표 달성 · '+c[0]]); fx.push(['up',`회차 목표 달성 · ${c[0]}`,1]) } }
 /* ---------- 칭호 ---------- */
 const F=k=>s.flags[k], EL=t=>(s.endLines||[]).some(l=>l.includes(t));
 const ACH=[
@@ -337,7 +415,7 @@ function choose(i){
   if(nn && nn.text){ var _t=nn.text(); }
   const RM=RMc(); if(RM){ const st=RM.stage(); if(st>(s.rstage||0)){ s.rstage=st; fx.push(['love',`${RM.who} · ${RM.stages[st-1]}`,'love']) } }
   if(nn && nn.text){ const t=_t; text = text ? text+'\n\n'+t : t }
-  if(!dead&&text) text+=quip(e,c,ok);
+  checkChal('step'); if(!dead&&text) text+=quip(e,c,ok);
   pushBlock({img:pendingImg||(nn&&nn.sc)||null,pre:c.l,fx,roll,text}); pendingImg=null;
   s.view={node:dead?null:nx,dead};
   s.phase='event'; animate=true; save(); render(); maybeAiEv();
@@ -350,13 +428,13 @@ function cont(){
 function actEnd(){
   const r=A().end(); if(A().endx){ const x=A().endx.flatMap(f=>f()); r.lines.splice(Math.max(0,r.lines.length-2),0,...x) }
   s.phase='end'; s.ending=r.title; s.endLines=r.lines; s.endImg=r.img||null;
-  if(!A().wip){ coins((A().final?5:2)*(s.hard?2:1)); for(const k0 of (r.keys||[s.act>100?`아스타리온 ${s.act-100}막 · ${r.title}`:`${s.act}막 · ${r.title}`])){ const key=s.hard?k0+' ★':k0; if(!codex.endings.includes(key)){ codex.endings.push(key); coins(1) } } } checkAch('end');
+  if(!A().wip){ coins((A().final?5:2)*(s.hard?2:1)); for(const k0 of (r.keys||[s.act>100?`아스타리온 ${s.act-100}막 · ${r.title}`:`${s.act}막 · ${r.title}`])){ const key=s.hard?k0+' ★':k0; if(!codex.endings.includes(key)){ codex.endings.push(key); coins(1) } } } checkAch('end'); checkChal('end');
   animate=true; save(); render();
 }
 function newGame(hard,pov){
   s=fresh(); s.hard=hard===true; s.pov=pov==='ast'?'ast':'gale'; if(s.pov==='ast'){ s.act=101; s.tags={'로그':1,'교활함':1,'치유 물약':1}; s.party=[]; s.appr={}; s.flags.mask=8 } codex.runs++; lastStats=null; ui.shop=0;
-  const cart=(codex.cart||[]).map(id=>WSHOP.find(w=>w.id===id)).filter(Boolean); fx=[]; cart.forEach(w=>w.fn()); fx=[]; codex.cart=[];
-  closeSheet(); scrollTo(0,0); go(); if(cart.length) toasts(['위더스가 챙겨 준 짐: '+cart.map(w=>w.nm).join(', ')]);
+  const cart=(codex.cart||[]).map(id=>WSHOP.find(w=>w.id===id)).filter(Boolean); fx=[]; cart.forEach(w=>w.fn()); fx=[]; codex.cart=[]; if(cart.length) s.flags._cart=1; pickChal();
+  closeSheet(); scrollTo(0,0); go(); toasts((cart.length?['위더스가 챙겨 준 짐: '+cart.map(w=>w.nm).join(', ')]:[]).concat(s.chal?['이번 회차 목표 · '+s.chal]:[]));
 }
 function flip(i){ s.flipped[i]=true; const k=s.cards[i]; if(!codex.tarot.includes(k)) codex.tarot.push(k); save(); render() }
 function begin(){ fx=[]; s.cards.forEach(k=>TAROT[k].fn()); fx=[]; go() }
@@ -480,13 +558,13 @@ function render(){
     $('#top').hidden=true; $('#panel').hidden=true; $('#fade').hidden=true; closeSheet();
     const c=savedRun();
     if(ui.select){ const sl=ui.select;
-      const card=(k,nm,img,sub,lock)=>`<button class="pov${sl.pov===k?' on':''}" data-pov="${k}"><img src="${img}" alt=""><b>${nm}</b><small>${sub}</small></button>`;
+      const card=(k,nm,img,sub,lock)=>`<button class="pov${sl.pov===k?' on':''}${lock?' locked':''}" data-pov="${k}" ${lock?'data-lock="1"':''}><img src="${img}" alt=""><b>${lock?'🔒 ':''}${nm}</b><small>${sub}</small></button>`; const relN=REL_ENDS.filter(k=>codex.endings.includes(k)||codex.endings.includes(k+' ★')).length, alock=!astUnlocked();
       m.innerHTML=`<div class="page select"><p class="loc">〈누구의 이야기인가〉</p><h1>캐릭터 선택</h1>
-      <div class="povs">${card('gale','게일','assets/gale.webp','워터딥의 위저드. 가슴에 굶주린 오브를 품었다.')}${card('ast','아스타리온','assets/ast_neutral.webp','이백 년을 노예로 산 스폰. 햇빛 아래 서게 된 첫날 밤부터.')}</div>
+      <div class="povs">${card('gale','게일','assets/gale.webp','워터딥의 위저드. 가슴에 굶주린 오브를 품었다.')}${card('ast','아스타리온','assets/ast_neutral.webp',alock?`게일로 아스타리온과의 관계 엔딩을 모두 보면 열린다. (${relN} / ${REL_ENDS.length})`:'이백 년을 노예로 산 스폰. 햇빛 아래 서게 된 첫날 밤부터.',alock)}</div>
       <div class="modes"><button class="mode${sl.hard?'':' on'}" data-hard="0">보통</button><button class="mode${sl.hard?' on':''}" data-hard="1">카서스의 시험 · 하드</button></div>
       <p class="muted modenote">${sl.hard?'판정 +4 · 허기 2걸음 빠름 · 동료 보호 없음 · 보너스 상한 낮음. 엔딩에 ★이 붙고 동전 2배.':'처음이라면 보통으로.'}${sl.pov==='ast'?' 아스타리온의 이야기는 지금 1막까지 열려 있다.':''}</p>
       <div class="choices show"><button class="ch go" id="sel-go">이 이야기로 시작한다</button><button class="ch go" id="sel-back">돌아간다</button></div></div>`;
-      m.querySelectorAll('[data-pov]').forEach(b=>b.onclick=()=>{sl.pov=b.dataset.pov;render()});
+      m.querySelectorAll('[data-pov]').forEach(b=>b.onclick=()=>{ if(b.dataset.lock) return; sl.pov=b.dataset.pov;render()});
       m.querySelectorAll('[data-hard]').forEach(b=>b.onclick=()=>{sl.hard=b.dataset.hard==='1';render()});
       $('#sel-go').onclick=()=>{const v=ui.select; ui.select=null; newGame(v.hard,v.pov)};
       $('#sel-back').onclick=()=>{ui.select=null;render()}; scrollTo(0,0); return }
@@ -616,7 +694,8 @@ function drawSheet(){
     <div class="stat"><span>쓰러진 횟수</span><span>${codex.deaths}</span></div>
     ${Object.values(ACTS).map(a=>{const ev=a.events.filter(e=>!e.filler);const n=ev.filter(e=>seen.has(e.id)).length;return sec('act'+a.num,`${a.num>100?'아스타리온 ':''}${a.label} 사건`,`${n} / ${ev.length}`,ev.map(e=>`<span class="${seen.has(e.id)?'':'no'}">${seen.has(e.id)?e.t:'???'}</span>`).join(''))}).join('')}
     ${sec('tarot','운명의 타로',`${codex.tarot.length} / ${TAROT.length}`,TAROT.map((c,i)=>`<span class="${codex.tarot.includes(i)?'':'no'}">${codex.tarot.includes(i)?c.nm:'???'}</span>`).join(''))}
-    ${sec('end','엔딩',`${codex.endings.filter(k=>!k.endsWith('★')).length} / ${Object.values(ACTS).reduce((a,x)=>a+(x.endingCount||0),0)}`,codex.endings.map(n=>`<span>${n}</span>`).join('')||'<span class="no">아직 없음</span>')}
+    ${sec('end','엔딩',`${ENDS.filter(([k])=>codex.endings.includes(k)||codex.endings.includes(k+' ★')).length} / ${ENDS.length}`,ENDS.map(([k],i)=>{const g=codex.endings.includes(k), hs=codex.endings.includes(k+' ★'); return g||hs?`<span>${esc(k)}${hs?' ★':''}</span>`:`<span class="no hint" data-hint="${i}">${esc(k.split(' · ')[0])} · ???</span>`}).join(''))}
+    ${s&&s.chal?`<div class="stat"><span>이번 회차 목표</span><span>${esc(s.chal)}${s.flags._chalDone?' ✓':''}</span></div>`:''}${sec('chal','회차 목표',`${(codex.chal||[]).length} / ${CHAL.length+CHAL_AST.length}`,CHAL.concat(CHAL_AST).map(([n,d])=>(codex.chal||[]).includes(n)?`<span title="${esc(d)}">${esc(n)}</span>`:`<span class="no" title="${esc(d)}">${esc(d)}</span>`).join(''))}
     ${sec('ach','칭호',`${(codex.ach||[]).length} / ${ACH.length}`,ACH.map(([nm,d])=>{const g=(codex.ach||[]).includes(nm);return g?`<span class="ttl${codex.title===nm?' on':''}" data-title="${esc(nm)}" title="${esc(d)}">${esc(nm)}</span>`:`<span class="no">???</span>`}).join(''))}
     <p class="muted" style="font-size:12px;margin:6px 0 0">얻은 칭호를 누르면 타이틀 화면에 단다. 위더스의 동전 ${codex.coins||0}닢.</p>${CHEV}</div>`;
   }
@@ -645,6 +724,7 @@ function drawSheet(){
   const mt=$('#m-title'); if(mt) mt.onclick=()=>{closeSheet();save();s=null;render()};
   const mn=$('#m-new'); if(mn) mn.onclick=()=>{if(!ui.confirm){ui.confirm=true;drawSheet()}else{closeSheet();save();s=null;ui.select={pov:'gale',hard:false};render()}};
   const cl=$('#dw-close'); if(cl) cl.onclick=closeSheet;
+  sh.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>hintModal(+b.dataset.hint));
   sh.querySelectorAll('[data-title]').forEach(b=>b.onclick=()=>{ codex.title=codex.title===b.dataset.title?null:b.dataset.title; save(); drawSheet() });
   sh.querySelectorAll('details[data-cx]').forEach(d=>d.addEventListener('toggle',()=>{(ui.cx||(ui.cx={}))[d.dataset.cx]=d.open?1:0}));
   const cs=$('#chat-send'); if(cs) cs.onclick=()=>{const v=$('#chat-in').value.trim(); if(!v) return; s.chat.msgs.push({r:'g',t:v}); chatAsk()};

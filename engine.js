@@ -63,7 +63,7 @@ const ORB_MAX=3;
 function orb(n,raw){ if(!raw) n=half(n); const b=s.orb; s.orb=Math.max(0,Math.min(ORB_MAX,s.orb+n)); if(s.orb!==b) fx.push([n>0?'down':'up',`오브 불안정 ${n>0?'+':''}${s.orb-b}`])}
 function gold(n){s.gold=Math.max(0,s.gold+n); fx.push([n>0?'up':'down',`금화 ${n>0?'+':''}${n}`])}
 function appr(w,n){if(!s.party.includes(w))return; const RMx=RMc(); const lv=RMx&&w===RMx.who; const d=n*2; const b=s.appr[w]||0; s.appr[w]=Math.max(0,Math.min(100,b+d)); const r=s.appr[w]-b; if(lv&&n) s.astMood=n>=3?'blush':n>0?'smile':'angry'; if(r) fx.push([r>0?'up':'down',`${w} ${lv?'호감':'신뢰도'} ${r>0?'+':''}${r}`])}
-function trust(n){ const RMx=RMc(); if(!RMx||!s.party.includes(RMx.who)) return; const b=s.rtrust||0; s.rtrust=Math.max(0,Math.min(100,b+n*2)); const r=s.rtrust-b; if(r) fx.push([r>0?'up':'down',`${ROM.who} 신뢰 ${r>0?'+':''}${r}`]) }
+function trust(n){ const RMx=RMc(); if(!RMx||!s.party.includes(RMx.who)) return; const b=s.rtrust||0; s.rtrust=Math.max(0,Math.min(100,b+n*2)); const r=s.rtrust-b; if(r) fx.push([r>0?'up':'down',`${RMx.who} 신뢰 ${r>0?'+':''}${r}`]) }
 const mood=m=>{ s.astMood=m };
 let ROM=null; const RMc=()=>(s&&ACTS[s.act]&&ACTS[s.act].romance)||(s&&s.pov==='ast'?null:ROM);
 function join(w){if(s.party.includes(w))return; s.party.push(w); s.appr[w]=s.appr[w]||0; fx.push(['up',`${w} 합류`,1])}
@@ -71,11 +71,37 @@ function leave(w){if(!s.party.includes(w))return; s.party=s.party.filter(p=>p!==
 const note = t => fx.push(['',t]);
 let pendingImg=null;
 const pic = x => { pendingImg = (pendingImg&&pendingImg.startsWith('card:')&&x.startsWith('card:')) ? pendingImg+'|'+x : x };
+
+/* ---------- 아스타리온의 타로 (같은 카드, 다른 특성) ---------- */
+const AST_TAROT=[
+ {ef:'무모한 미소 · 행운 · 금화 +80',fn:()=>{gain('행운');gold(80)},story:`바보. 절벽 끝에서 한 발을 내딛는 여행자.\n\n살아 있던 시절의 당신은 겁이 없었다. 법정에서 귀족의 비리를 웃으며 폭로하던 젊은 치안판사. 그 무모함이 당신을 죽였다. 그리고 지금, 이상하게도 그 무모함이 그립다.`},
+ {ef:'도둑의 손',fn:()=>gain('도둑의 손'),story:`마법사. 손끝으로 세상을 바꾸는 자.\n\n당신의 마법은 주문이 아니라 손가락이었다. 지갑, 열쇠, 반지. 이백 년 동안 손에 들어오지 않은 건 자유뿐이었다.`},
+ {ef:'거짓말을 듣는 귀',fn:()=>gain('치안판사의 기억'),story:`여사제. 장막 너머를 보는 자.\n\n치안판사였던 시절, 당신은 거짓말이 들렸다. 목소리가 반 음 높아지는 순간을. 그 귀는 아직 살아 있다. 몸은 죽었는데도.`},
+ {ef:'귀족의 품위',fn:()=>gain('귀족의 품위'),story:`여황제. 아름다움과 풍요의 카드.\n\n샹들리에 아래, 비단과 웃음. 당신은 그 방에서 가장 아름다운 사람이었다. 그 기억만은 카자도르도 빼앗지 못했다.`},
+ {ef:'지휘의 목소리',fn:()=>gain('지휘의 목소리'),story:`황제. 명령하는 자의 카드.\n\n이백 년 동안 명령을 들었다. 그래서 명령하는 법도 배웠다. 주인의 목소리를 흉내 내는 건, 생각보다 쉬웠다. 그게 제일 싫었다.`},
+ {ef:'남은 기도 · 고급 치유 물약',fn:()=>gain('고급 치유 물약'),story:`교황. 믿음의 카드.\n\n어머니는 매일 밤 기도했다. 당신은 그 기도를 비웃었다. 죽고 나서야 알았다. 그 기도 중 하나쯤은 당신을 위한 것이었다는 걸.`},
+ {ef:'유혹의 기술',fn:()=>gain('달변'),story:`연인. 선택과 마음의 카드.\n\n유혹은 당신의 일이었다. 미소, 손끝, 속삭임. 전부 계산이었다. 이 카드가 뒤집힐 때마다 당신은 웃었다. 사랑이라니. 그런 건 연기로만 해 봤다.`},
+ {ef:'도망자의 다리',fn:()=>gain('도망자의 다리'),story:`전차. 앞으로 나아가는 의지.\n\n도망은 당신의 특기였다. 단 한 번도 성공하지 못했다는 점만 빼면. 이번에는 다를지도 모른다.`},
+ {ef:'사냥꾼의 본능',fn:()=>gain('사냥꾼의 본능'),story:`힘. 짐승을 길들이는 손.\n\n카자도르의 사냥개로 이백 년. 짐승을 길들이는 법보다 짐승이 되는 법을 먼저 배웠다.`},
+ {ef:'그림자 걸음',fn:()=>gain('그림자 걸음'),story:`은둔자. 홀로 등불을 든 자.\n\n당신의 등불은 늘 꺼져 있었다. 그림자 속을 걷는 게 더 편했다. 아무도 당신을 보지 않는 곳.`},
+ {ef:'도박꾼의 운 · 행운',fn:()=>gain('행운'),story:`운명의 수레바퀴. 도는 바퀴.\n\n이백 년 동안 바퀴는 한 번도 당신 쪽으로 돌지 않았다. 그런데 오늘, 노틸로이드가 추락했다. 바퀴가 조금 삐걱인 것 같다.`},
+ {ef:'냉정한 판결',fn:()=>gain('냉정한 판결'),story:`정의. 저울을 든 자.\n\n한때 당신은 저울을 들었다. 그리고 뇌물 한 주머니에 저울을 기울였다. 그날 밤 카자도르가 찾아왔다. 정의는 그렇게 당신을 심판했다.`},
+ {ef:'이백 년의 인내',fn:()=>gain('카자도르의 그림자'),story:`매달린 사람. 거꾸로 매달려 기다리는 자.\n\n기다리는 데는 도가 텄다. 무덤 속에서, 지하실에서, 주인의 발밑에서. 인내는 미덕이 아니었다. 그냥 살아남는 방법이었다.`},
+ {ef:'이미 한 번 죽은 몸 · 강인함',fn:()=>gain('강인함'),story:`죽음. 끝과 시작의 카드.\n\n당신은 이미 죽었다. 이백 년 전에. 그러니 다시 죽는 건 그렇게 무섭지 않다. 아마도. 조금은.`},
+ {ef:'허기 견디기',fn:()=>gain('허기 견디기'),story:`절제. 두 잔 사이로 물을 옮기는 천사.\n\n썩은 쥐의 피로 일 년을 버틴 적이 있다. 카자도르의 벌이었다. 덕분에 배고픔을 참는 법은 누구보다 잘 안다.`},
+ {ef:'계약의 냄새 · 금화 +120',fn:()=>gold(120),story:`악마. 사슬과 계약의 카드.\n\n당신 등에는 계약서가 새겨져 있다. 당신이 서명하지 않은. 그래서 악마의 냄새는 멀리서도 맡는다. 그리고 돈 냄새도.`},
+ {ef:'무너진 탑의 분노',fn:()=>gain('분노'),story:`탑. 무너지는 것들의 카드.\n\n언젠가 자르 궁전이 무너지는 꿈을 꾼다. 돌 하나하나가 떨어질 때마다 웃는 꿈. 그 분노가 당신을 아직 움직이게 한다.`},
+ {ef:'햇빛 아래의 첫걸음 · 최대 체력 +1',fn:()=>maxhp(1),story:`별. 희망의 카드.\n\n오늘 아침, 해가 떴다. 당신은 타지 않았다. 이 카드를 볼 때마다 그 햇빛이 생각날 것이다.`},
+ {ef:'밤의 눈',fn:()=>gain('밤의 눈'),story:`달. 환상과 밤의 카드.\n\n밤은 당신의 시간이었다. 어둠 속에서도 모든 것이 보인다. 다만 거울 속의 당신 얼굴만 빼고.`},
+ {ef:'햇빛의 온기',fn:()=>gain('햇빛의 온기'),story:`태양. 빛과 기쁨의 카드.\n\n이백 년 만의 햇빛은 따뜻했다. 따뜻하다는 게 뭔지 잊고 있었다. 그 온기가 허기를 조금 달래 준다.`},
+ {ef:'되돌아본 이백 년',fn:()=>gain('강력한 직감'),story:`심판. 무덤에서 일어나는 자들.\n\n당신도 무덤에서 기어 나왔다. 두 번째 생일이었다. 이백 년을 돌아보면, 배운 건 하나다. 사람을 읽는 법.`},
+ {ef:'자유 · 행운 · 금화 +50',fn:()=>{gain('행운');gold(50)},story:`세계. 완성과 자유의 카드.\n\n자유. 이 단어를 입 밖에 낸 게 언제였더라. 아직 완전하지는 않다. 그래도 지금, 머릿속은 조용하다. 주인의 목소리 없이.`}
+];
 function drawCard(){
   const left=[...TAROT.keys()].filter(k=>!s.cards.includes(k));
   const k=left[Math.floor(Math.random()*left.length)];
   s.cards.push(k); if(!codex.tarot.includes(k)) codex.tarot.push(k);
-  const c=TAROT[k]; c.fn(); pic(`card:${c.img}:${c.nm}`); return c;
+  const c=(s.pov==='ast'&&AST_TAROT[k])?Object.assign({},TAROT[k],AST_TAROT[k]):TAROT[k]; c.fn(); pic(`card:${c.img}:${c.nm}`); return c;
 }
 const API = {warn:t=>fx.push(['down',t,1]),aiOn:()=>aiOn(),openChat:()=>openChat(),feedAll:()=>FEED,mood,trust,rt:()=>s.rtrust||0,has,fl,flag,gain,lose,hp,maxhp,orb,gold,appr,join,leave,note,drawCard,pic,S:()=>s,cnt:x=>s.tags[x]||0,seen:id=>s.seen.includes(id),ap:w=>s.appr[w]||0};
 
@@ -115,7 +141,7 @@ const WSHOP=[
 Object.assign(KIND,{'망자의 반지':'item','관 뚜껑 방패':'item','고양이 해골 장식':'status','지옥 영수증':'status','위더스의 뼈':'status'});
 Object.assign(DESC,{'망자의 반지':'위더스에게 산 반지. 전 주인이 아직 찾아다닌다. 판정 +1.','관 뚜껑 방패':'위더스의 관 뚜껑을 잘라 만든 방패. 최대 체력 +1.','고양이 해골 장식':'고양이 모양 해골. 오브가 이걸 무서워하는 것 같다. 오브 허기 1걸음 느려짐.','지옥 영수증':'라파엘의 서명이 든 반품 영수증. 한 번만 판정 +3.','위더스의 뼈':'위더스의 새끼발가락뼈. 모든 판정 +1. 그는 아직 걸을 수 있다.'});
 Object.assign(EQUIP,{'망자의 반지':{slot:'ring',dice:1,txt:'판정 +1'},'관 뚜껑 방패':{slot:'armor',maxHp:1,txt:'최대 체력 +1'}});
-Object.assign(DICE,{'지옥 영수증':3,'위더스의 뼈':1}); ONESHOT.push('지옥 영수증'); HUNGERB['고양이 해골 장식']=1;
+Object.assign(DICE,{'지옥 영수증':3,'위더스의 뼈':1}); ONESHOT.push('지옥 영수증'); HUNGERB['고양이 해골 장식']=1; HUNGERB['허기 견디기']=2; HUNGERB['햇빛의 온기']=1;
 const coins=n=>{ codex.coins=(codex.coins||0)+n; if(s) s.coinGain=(s.coinGain||0)+n };
 
 /* ---------- 칭호 ---------- */
@@ -155,7 +181,7 @@ const QUIP={
  '카를라크':{ok:['“우와아!” 카를라크가 당신을 들어 올렸다. 로브가 살짝 탔다. 상관없었다.','카를라크가 하이파이브를 하자고 손을 내밀었다. 당신 손바닥이 조금 데었다.'],bad:['“괜찮아, 괜찮아!” 카를라크가 당신 등을 쳤다. 그게 제일 아팠다.','“다음엔 내가 먼저 들어갈게. 나 이런 거 좋아하거든!”'],any:[]},
  '레이젤':{ok:['레이젤이 고개를 아주 조금 끄덕였다. 기스양키식 기립 박수였다.','“이스틱치고는 쓸 만하군.” 레이젤의 최고 칭찬이었다.'],bad:['“한심하군.” 레이젤이 말했다. 그리고 당신 앞에 서서 칼을 뽑았다. 말과 행동이 달랐다.','“크라그에서는 그런 실수를 하면 바로 버려진다.” 레이젤이 말했다. 그녀는 당신을 버리지 않았다.'],any:[]},
  '윌':{ok:['“블레이드 오브 프런티어의 모험담에 넣어도 되겠어!” 윌이 웃었다.','윌이 모자를 벗는 시늉을 했다. 모자는 없었다.'],bad:['“영웅도 넘어질 때가 있지.” 윌이 손을 내밀었다. “자주는 말고.”'],any:[]},
- '게일':{ok:['게일이 손뼉을 쳤다. “훌륭해요! 방금 그 동작, 기록해 둬도 될까요?” 안 된다고 했다. 그는 기록했다.','“이론상으로는 제 계획이 더 우아했지만.” 게일이 말했다. “결과는 당신이 이겼네요.”'],bad:['게일이 치유 주문을 걸어 주며 말했다. “다음엔 제 말을 끝까지 들어 줘요. 딱 십 분만.” 십 분은 그에게 짧은 시간이 아니었다.','“괜찮아요?” 게일이 물었다. 그리고 대답도 듣기 전에 덧붙였다. “사실 이건 네더릴 시대에도 흔한 실수였어요.” 위로인지 강의인지 알 수 없었다.'],any:[]},
+ '게일':{ok:['게일이 손뼉을 쳤다. “훌륭해! 방금 그 동작, 기록해 둬도 될까?” 안 된다고 했다. 그는 기록했다.','“이론상으로는 내 계획이 더 우아했지만.” 게일이 말했다. “결과는 네가 이겼네.”'],bad:['게일이 치유 주문을 걸어 주며 말했다. “다음엔 내 말을 끝까지 들어 줘. 딱 십 분만.” 십 분은 그에게 짧은 시간이 아니었다.','“괜찮아?” 게일이 물었다. 그리고 대답도 듣기 전에 덧붙였다. “사실 이건 네더릴 시대에도 흔한 실수였어.” 위로인지 강의인지 알 수 없었다.'],any:[]},
  '할신':{ok:['할신이 껄껄 웃었다. 숲이 울리는 웃음이었다.','“자연의 섭리대로군.” 할신이 말했다. 무슨 뜻인지는 아무도 몰랐다.'],bad:['할신이 당신을 번쩍 일으켜 세웠다. “넘어지는 것도 배움이지. 너무 자주 배우진 말게.”'],any:[]}
 };
 function quip(e,c,ok){
@@ -570,7 +596,7 @@ function drawSheet(){
     let card='';
     if(lover){
       const st=s.rstage||1, a=s.appr[R.who]||0, t=s.rtrust||0;
-      card=`<div class="love-card"><div class="face"><img src="assets/ast_neutral.webp" alt="${R.who}"></div><div><div class="nm">${R.who}</div><div class="stg">${st}단계 · ${R.stages[st-1]}</div><div class="steps">${R.stages.map((_,i)=>`<i class="${i<st?'on':''}"></i>`).join('')}</div>
+      card=`<div class="love-card"><div class="face"><img src="${R.who==='게일'?'assets/gale.webp':'assets/ast_neutral.webp'}" alt="${R.who}"></div><div><div class="nm">${R.who}</div><div class="stg">${st}단계 · ${R.stages[st-1]}</div><div class="steps">${R.stages.map((_,i)=>`<i class="${i<st?'on':''}"></i>`).join('')}</div>
       <div class="meter aff"><span>호감</span>${bar(a,100)}<span>${a}</span></div><div class="meter"><span>신뢰</span>${bar(t,100)}<span>${t}</span></div></div>
       <div class="memory">${esc(R.memory())}</div></div>`;
     } else if(R) card=`<p class="muted" style="margin:0 0 12px">${s.flags[R.goneFlag]?`${R.who}은(는) 이제 곁에 없다.`:`아직 ${R.who}을(를) 만나지 않았다.`}</p>`;

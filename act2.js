@@ -514,7 +514,7 @@ const events = [
  ]},
 
 {id:'a2_rest',filler:true,rep:2,w:.1,t:'잿빛 길',loc:'그림자 저주에 물든 땅',sc:'shadow',
- text:()=>`한동안 아무 일도 없었다. 잿빛 길만 끝없이 이어졌다.`,
+ text:()=>([`한동안 아무 일도 없었다. 잿빛 길만 끝없이 이어졌다. 이 땅의 풍경 묘사는 ‘회색’ 한 단어로 충분했다.`,`그림자 속에서 무언가 움직였다. 토끼였다. 회색 토끼. 이 땅에서는 토끼마저 우울해 보였다.`,`타라가 그림자 땅이 싫다고 열두 번째로 말했다. 당신도 동의했다. 열두 번째로.`])[Math.floor(Math.random()*3)],
  ch:[{l:'계속 걷는다.',run:()=>{if(light())hp(1);return light()?`빛 안에서 잠시 숨을 돌렸다.`:`그림자가 발끝을 핥았지만, 오늘은 견딜 만했다.`}}]}
 ];
 
@@ -562,5 +562,5 @@ const romance={who:'아스타리온',goneFlag:'astGiven',stages:['경계와 탐�
   memory:()=>fl('astMem')||'아직 함께한 기억이 많지 않다.'};
 
 const onStep = () => { if(!has('그림자 저주')||light()) return; const ev=events.find(e=>e.id===S().cur); if(ev&&/최후의 빛/.test(ev.loc||'')) return; const n=(fl('curseTick')||0)+1; flag('curseTick',n); if(n%4===0){ hp(-1); G.warn('그림자 저주 · 그림자가 살을 갉아먹는다') } };
-return {onStep,dcUp:1,num:2,label:'ACT II',name:'그림자 저주에 물든 땅',len:30,hunger:9,endingCount:7,romance,events,kinds,desc,feed,dice:{'픽시의 가호':1,'셀루네의 축복':1,'할신의 신뢰':1},end};
+return {onStep,dcUp:2,num:2,label:'ACT II',name:'그림자 저주에 물든 땅',len:30,hunger:8,endingCount:7,romance,events,kinds,desc,feed,dice:{'픽시의 가호':1,'셀루네의 축복':1,'할신의 신뢰':1},end};
 });

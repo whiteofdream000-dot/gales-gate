@@ -490,7 +490,7 @@ const events = [
  ]},
 
 {id:'a3_walk',filler:true,rep:2,w:.1,t:'도시의 골목',loc:'발더스 게이트 · 골목',sc:'city',
- text:()=>`골목은 끝없이 이어졌다. 비린 바닷바람, 생선 장수의 외침, 어딘가에서 울리는 종소리.`,
+ text:()=>([`골목은 끝없이 이어졌다. 비린 바닷바람, 생선 장수의 외침, 어딘가에서 울리는 종소리. 워터딥이 그리워지는 냄새였다. 워터딥도 생선 냄새가 나긴 하지만, 더 교양 있는 생선 냄새였다.`,`노점상이 ‘진짜 미스트라의 머리카락’을 팔고 있었다. 당신은 아주 오래 그 앞에 서 있다가, 사지 않았다. 진짜가 아니었다. 아마도.`,`거리의 아이가 당신 로브를 보고 ‘마술사다!’라고 외쳤다. 위저드라고 정정해 주려다 그만두었다. 동전 마술을 하나 보여 주었다. 박수를 받았다. 오늘 받은 최고의 평가였다.`])[Math.floor(Math.random()*3)],
  ch:[{l:'계속 걷는다.',run:()=>`도시는 넓었다. 그리고 당신을 기다려 주지 않았다.`}]},
 
 /* ======================= 오린의 납치 ======================= */
@@ -606,5 +606,5 @@ function end(){
   return {title:x.H||x.R,lines:L,img,keys:[`세계 · ${x.W}`,`게일 · ${x.P}`,`관계 · ${x.R}`].concat(x.H?[`히든 · ${x.H}`]:[])};
 }
 
-return {dcUp:2,num:3,label:'ACT III',name:'발더스 게이트',len:46,hunger:11,endingCount:27,final:true,romance,events,kinds,desc,feed,uses,equip,dice:{'리빙턴의 감사':1,'민스크의 우정':1,'할신의 신뢰':1},end};
+return {dcUp:3,num:3,label:'ACT III',name:'발더스 게이트',len:46,hunger:10,endingCount:27,final:true,romance,events,kinds,desc,feed,uses,equip,dice:{'리빙턴의 감사':1,'민스크의 우정':1,'할신의 신뢰':1},end};
 });

@@ -146,6 +146,23 @@ const ACH=[
 function checkAch(w){ codex.ach=codex.ach||[]; const got=[]; for(const [nm,,t] of ACH){ if(!codex.ach.includes(nm)&&t(w)){ codex.ach.push(nm); got.push(nm); coins(1) } } if(got.length) s.newAch=(s.newAch||[]).concat(got); return got }
 
 function rewardHTML(){ const a=[]; if(s.coinGain) a.push(`위더스의 동전 +${s.coinGain}`); if(s.newAch&&s.newAch.length) a.push('새 칭호: '+s.newAch.join(', ')); return a.length?`<div class="up">${esc(a.join(' · '))}</div>`:'' }
+
+/* ---------- 동료들의 한마디 ---------- */
+const QUIP={
+ '타라':{ok:['타라가 꼬리를 한 번 흔들었다. “운이 좋았네요. 실력이라고 착각하지 마요.”','“잘했어요.” 타라가 말했다. 그리고 덧붙였다. “제 덕분이죠.”','타라가 하품을 했다. 박수 대신이었다.'],bad:['“제가 말렸잖아요.” 타라가 말했다. 타라는 아무것도 말리지 않았다.','타라가 당신 상처를 핥아 주었다. “맛없어요. 다음엔 다치지 마요.”','“워터딥에 있을 때가 좋았죠.” 타라가 한숨을 쉬었다. 고양이도 한숨을 쉴 수 있다.'],any:['타라가 당신 어깨 위에서 자리를 고쳐 잡았다. “계속해요. 듣고 있어요. 자는 거 아니에요.”']},
+ '아스타리온':{ok:['아스타리온이 느리게 박수를 쳤다. “와. 위저드가 쓸모 있을 때도 있네.”','“나쁘지 않았어.” 아스타리온이 손톱을 살폈다. “내가 했으면 더 우아했겠지만.”','아스타리온이 당신 어깨를 툭 쳤다. “방금 그거, 조금 멋있었어. 조금.”'],bad:['“음.” 아스타리온이 당신을 내려다보았다. “방금 그건 전략이었어? 아니면 그냥 넘어진 거야?”','아스타리온이 당신 피를 보고 잠깐 굳었다가, 혀를 찼다. “아깝게 흘리지 좀 마.”','“이론상으로는 됐을 거라고 말하려는 거지?” 아스타리온이 먼저 말했다. 맞았다.'],any:['아스타리온이 하품을 했다. 송곳니가 보였다. 일부러 보여 준 것 같았다.']},
+ '섀도하트':{ok:['섀도하트가 작게 웃었다. “방금 그건 좀 인정.”','“기도할 필요도 없었네.” 섀도하트가 말했다. 조금 아쉬운 얼굴이었다.'],bad:['섀도하트가 말없이 치유 주문을 걸어 주었다. 그리고 말했다. “설명은 듣고 싶지 않아.”','“여신들은 당신을 참 좋아하나 봐.” 섀도하트가 말했다. “괴롭히는 쪽으로.”'],any:[]},
+ '카를라크':{ok:['“우와아!” 카를라크가 당신을 들어 올렸다. 로브가 살짝 탔다. 상관없었다.','카를라크가 하이파이브를 하자고 손을 내밀었다. 당신 손바닥이 조금 데었다.'],bad:['“괜찮아, 괜찮아!” 카를라크가 당신 등을 쳤다. 그게 제일 아팠다.','“다음엔 내가 먼저 들어갈게. 나 이런 거 좋아하거든!”'],any:[]},
+ '레이젤':{ok:['레이젤이 고개를 아주 조금 끄덕였다. 기스양키식 기립 박수였다.','“이스틱치고는 쓸 만하군.” 레이젤의 최고 칭찬이었다.'],bad:['“한심하군.” 레이젤이 말했다. 그리고 당신 앞에 서서 칼을 뽑았다. 말과 행동이 달랐다.','“크라그에서는 그런 실수를 하면 바로 버려진다.” 레이젤이 말했다. 그녀는 당신을 버리지 않았다.'],any:[]},
+ '윌':{ok:['“블레이드 오브 프런티어의 모험담에 넣어도 되겠어!” 윌이 웃었다.','윌이 모자를 벗는 시늉을 했다. 모자는 없었다.'],bad:['“영웅도 넘어질 때가 있지.” 윌이 손을 내밀었다. “자주는 말고.”'],any:[]},
+ '할신':{ok:['할신이 껄껄 웃었다. 숲이 울리는 웃음이었다.','“자연의 섭리대로군.” 할신이 말했다. 무슨 뜻인지는 아무도 몰랐다.'],bad:['할신이 당신을 번쩍 일으켜 세웠다. “넘어지는 것도 배움이지. 너무 자주 배우진 말게.”'],any:[]}
+};
+function quip(e,c,ok){
+  if(!e||/^(r_|r2_|a3_grave|a3_redvow|r3_room|r3_elmroom|a3_final|a3_cazador|a3_netherbrain|finale|ast_chat|prologue)/.test(e.id)||Math.random()>0.28) return '';
+  const who=s.party.filter(p=>QUIP[p]); if(!who.length) return '';
+  const w=who[Math.floor(Math.random()*who.length)], Q=QUIP[w], pool=(c.dice?(ok?Q.ok:Q.bad):[]).concat(Q.any).concat(c.dice?[]:Q.ok.slice(0,0));
+  const fresh=pool.filter(l=>!(s.flags._q||[]).includes(l)); if(!fresh.length) return '';
+  const l=fresh[Math.floor(Math.random()*fresh.length)]; s.flags._q=(s.flags._q||[]).concat([l]).slice(-30); return '\n\n'+l }
 /* ---------- 아스타리온의 편지 ---------- */
 async function writeLetter(){
   const btn=$('#letter'); if(btn){btn.disabled=true;btn.textContent='아스타리온이 편지를 쓰는 중…'}
@@ -193,20 +210,47 @@ function go(){
   s.view={node:'start',dead:null};
   s.phase='event'; animate=true; save(); render();
 }
-const choicesOf = n => typeof n.ch==='function' ? n.ch() : (n.ch||[]);
+const ITEMUSE=[
+ ['화염 두루마리',['fight','magic'],6,1,'화염 두루마리를 펼친다'],
+ ['낡은 주문서 묶음',['magic'],4,1,'낡은 주문서에서 쓸 만한 주문을 찢어 쓴다'],
+ ['금고의 두루마리',['magic','fight'],5,1,'금고의 두루마리를 읽는다'],
+ ['마력이 깃든 반지',['magic'],4,1,'반지의 남은 마력을 짜낸다'],
+ ['그림자 망령의 정수',['magic','fight'],4,1,'망령의 정수를 깨뜨린다'],
+ ['말러스의 수술칼',['fight','sneak'],4,1,'말러스의 수술칼을 던진다'],
+ ['바알의 단검',['fight','sneak'],4,1,'바알의 단검을 휘두른다'],
+ ['스틸 워치 부품',['fight'],3,1,'스틸 워치 부품으로 즉석 폭탄을 만든다'],
+ ['게링고스의 금화 주머니',['talk'],5,1,'금화 주머니를 슬쩍 쥐여 준다'],
+ ['와인',['talk'],3,1,'와인 한 병을 꺼내 분위기를 푼다'],
+ ['비단 손수건',['talk'],3,1,'비단 손수건을 정중히 건넨다'],
+ ['향수병',['talk','sneak'],3,1,'향수를 뿌려 정신을 흐린다'],
+ ['고블린 부락 지도',['sneak'],3,0,'고블린 부락 지도를 펼친다'],
+ ['몰의 지도',['sneak'],3,0,'몰의 지도에서 샛길을 찾는다'],
+ ['도시 지도',['sneak'],3,0,'도시 지도에서 뒷골목을 찾는다'],
+ ['양치기의 방울',['talk','magic'],3,1,'양치기의 방울을 흔든다']
+];
+const CATS={fight:['레이젤','카를라크','윌','아다만틴 갑옷','라샌더의 피','기스양키 반판 갑옷','애도의 서리','분노','레이젤의 검술'],talk:['낭만주의자','강력한 직감','하퍼의 친구','교활함','리빙턴의 감사'],magic:['위저드','마법적 재능','고대 네더릴 지식','미스트라의 메아리','사령술'],sneak:['아스타리온','교활함','도시 지도','몰의 지도','강력한 직감']};
+const catOf=c=>{const b=(c.dice&&c.dice.b)||[];return Object.keys(CATS).filter(k=>b.some(x=>CATS[k].includes(x)))};
+function withItems(cs){ if(!s) return cs; const out=[]; let n=0; const used=new Set(cs.flatMap(c=>c.req?[].concat(c.req):[]));
+  for(const c of cs){ out.push(c); if(!c.dice||c.useItem||n>=3) continue; const cats=catOf(c); if(!cats.length) continue;
+    const opts=ITEMUSE.filter(([k,cs2])=>has(k)&&!used.has(k)&&cs2.some(x=>cats.includes(x))&&!(c.dice.b||[]).includes(k)).sort((a,b)=>b[2]-a[2]).slice(0,1);
+    for(const [k,,v,cons,verb] of opts){ used.add(k); n++; const base=c.dice.dc;
+      out.push(Object.assign({},c,{l:`${verb} · ${c.l}`,tag:`${k}${cons?' 소모':''}`,useItem:k,consume:!!cons,dice:Object.assign({},c.dice,{dc:()=>(typeof base==='function'?base():base)-v})})) } }
+  return out }
+const choicesOf = n => withItems(typeof n.ch==='function' ? n.ch() : (n.ch||[]));
 const reqs = c => c.req ? [].concat(c.req) : [];
 const usable = c => reqs(c).every(has) && (!c.need || c.need()) && (!c.ok || c.ok());
 const bonusOf = c => c.dice.b.filter(has);
-const dcOf = c => (typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc)+(A().dcUp||0)+(s&&s.hard?3:0);
+const dcOf = c => (typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc)+(A().dcUp||0)+(s&&s.hard?4:0);
 
 function choose(i){
   const e=byId(s.cur), n=nodeOf(e,s.view.node), c=choicesOf(n)[i];
   if(!c || !usable(c)) return;
   fx=[]; pendingImg=null; let ok=true, roll=null;
+  if(c.useItem){ if(c.consume) lose(c.useItem); fx.push(['down',`${c.useItem}${c.consume?'을(를) 썼다':' 활용'}`]) }
   if(c.dice){
     const d=1+Math.floor(Math.random()*20), bon=bonusOf(c), extra=Object.entries(DICE).filter(([k])=>has(k)).concat(Object.values(EQ()).filter(k=>(EQUIP[k]||{}).dice).map(k=>[k,EQUIP[k].dice]));
     const tb=bon.filter(k=>MATES[k]&&k!=='타라').map(k=>[k+' 신뢰',trustBonus(k)]).filter(x=>x[1]>0); extra.push(...tb);
-    const mod=bon.length*3+extra.reduce((a,[,v])=>a+v,0), dc=dcOf(c);
+    const H=s.hard, bsum=bon.length?Math.min((H?2:3)+(bon.length-1),H?3:5):0, xsum=Math.min(extra.reduce((a,[,v])=>a+v,0),H?2:3), mod=bsum+xsum, dc=dcOf(c);
     ok = d===20 || (d!==1 && d+mod>=dc);
     roll={d,mod,dc,ok,bon:bon.concat(extra.map(([k])=>k))};
     for(const k of ONESHOT) if(has(k)){ s.tags[k]=0; delete s.tags[k]; fx.push(['down',`${k} 소진`]) }
@@ -236,6 +280,7 @@ function choose(i){
   if(nn && nn.text){ var _t=nn.text(); }
   const RM=A().romance||ROM; if(RM){ const st=RM.stage(); if(st>(s.rstage||0)){ s.rstage=st; fx.push(['love',`${RM.who} · ${RM.stages[st-1]}`,'love']) } }
   if(nn && nn.text){ const t=_t; text = text ? text+'\n\n'+t : t }
+  if(!dead&&text) text+=quip(e,c,ok);
   pushBlock({img:pendingImg||(nn&&nn.sc)||null,pre:c.l,fx,roll,text}); pendingImg=null;
   s.view={node:dead?null:nx,dead};
   s.phase='event'; animate=true; save(); render();
@@ -642,11 +687,17 @@ function diaryHTML(t){ const L=String(t).split(/\n+/).map(x=>x.trim()).filter(Bo
 async function writeDiary(){
   const btn=$('#diary'); if(btn){btn.disabled=true;btn.textContent='게일이 일기를 쓰는 중…'}
   const seenT=[...new Set(s.seen.map(id=>{const e=byId(id);return e&&e.t}).filter(Boolean))].slice(-14);
-  const inst=`너는 발더스 게이트 3의 게일이다. 워터딥의 위저드, 미스트라의 옛 연인, 가슴에 굶주린 오브를 품었다. 말이 많고 박식하며 위트 있고 자조적이다. 타라는 그의 트레심 고양이다.
-${A().final?'모든 것이 끝나고 여섯 달 뒤, 위더스의 잔치가 끝난 밤에 지난 여정과 지금의 삶을 돌아보는 후일담 일기를 쓴다. 엔딩(세계/게일/관계)에 맞는 현재 상황을 반영하라. 게일이 희생됐거나 신이 됐다면 그 상태에 맞는 목소리로(희생이면 타라가 대신 쓴 편지로 해도 좋다).':'지금 막 하나를 마친 밤, 일기를 쓴다.'} 한국어, 1인칭, 일기체. 본문 400~600자. 아래 기록에 있는 사건과 사람만 쓰고 지어내지 마라. 아스타리온 이야기가 있으면 관계 단계에 맞는 수위로만.
-형식: 날짜와 서명은 쓰지 마라(따로 붙는다). 본문은 여러 문단, 마지막 문단은 다음 여정에 대한 짧은 각오.
-본문이 끝나면 빈 줄 하나 뒤에 반드시 "P.S."로 시작하는 추신을 한두 줄 써라. 타라, 아스타리온, 동료, 혹은 사소하고 우스운 일에 대해. 원하면 "P.P.S."를 하나 더.
-마크다운, 따옴표로 감싸기, 제목은 쓰지 마라.`;
+  const inst=`너는 발더스 게이트 3의 게일 데켈리스다. 워터딥의 위저드, 미스트라의 옛 연인, 가슴에 굶주린 오브를 품었다. 말이 많고, 박식하고, 위트 있고, 자조적이고, 쓸데없이 각주를 다는 사람이다. 타라는 그의 트레심 고양이다.
+${A().final?'모든 것이 끝나고 여섯 달 뒤, 위더스의 잔치가 끝난 밤에 쓰는 후일담 일기다. 엔딩(세계/게일/관계)에 맞는 지금의 삶을 반영하라. 게일이 희생됐거나 신이 됐거나 마인드 플레이어가 됐다면 그 상태에 맞는 목소리로(희생이면 타라가 대신 쓴 편지로 해도 좋다).':'지금 막 하나를 마친 밤, 모닥불 옆에서 쓰는 일기다.'}
+[가장 중요한 규칙] 이건 사건 요약이 아니라 일기다. 사건을 순서대로 나열하지 마라. 기록 중 마음에 남은 장면 두세 개만 골라, 그때 무엇을 느꼈는지, 무엇이 웃겼는지, 무엇이 무서웠는지, 지금 무슨 생각이 드는지를 쓴다.
+- 게일의 속마음과 감정이 중심이다. 두려움, 허세, 죄책감, 설렘, 짜증, 안도. 남들 앞에선 못 한 말.
+- 농담과 자조를 넣어라. 괄호 속 혼잣말, 쓸데없는 학술적 비유, 스스로에게 하는 반박(“아니, 이건 과장이다. 조금만.”), 지웠다가 다시 쓰는 척(“그는 —아니, 이건 내일의 나에게 맡기자.”) 같은 게일다운 버릇.
+- 동료 한두 명의 사소한 순간(말버릇, 표정, 어이없는 행동)을 애정 섞인 시선으로 짚어라.
+- 아스타리온이 있으면 관계 단계만큼만 솔직하게. 1~2단계는 “신경 쓰이는 것 같다, 아니 아니다”식 부정, 3단계 이상은 들키지 않으려 애쓰는 설렘, 5단계는 숨기지 않는 다정함.
+- 문장 길이를 섞어라. 짧은 한 줄 문단도 써라.
+한국어, 1인칭, 일기체(~했다/~이다). 본문 450~700자, 여러 문단. 기록에 없는 사건과 사람은 지어내지 마라(감정과 생각은 자유롭게). 마지막 문단은 내일에 대한 짧고 게일다운 다짐이나 농담.
+형식: 날짜와 서명은 쓰지 마라(따로 붙는다). 본문 뒤 빈 줄 하나, 그리고 반드시 “P.S.”로 시작하는 추신 한두 줄(타라, 아스타리온, 동료, 혹은 사소하고 우스운 일). 원하면 “P.P.S.” 하나 더.
+마크다운, 따옴표로 전체를 감싸기, 제목은 쓰지 마라.`;
   const ctx=`막: ${A().label} ${A().name}\n엔딩: ${s.ending}\n막 요약:\n${(s.endLines||[]).join('\n')}\n지나온 장면: ${seenT.join(', ')}\n동료: ${s.party.join(', ')}\n아스타리온 관계: ${(s.rstage||0)}단계${s.flags.astMem?' / 기억: '+s.flags.astMem:''}`;
   try{ let t=await aiCall(inst,[{role:'user',content:ctx}],1600); t=composeDiary(t); s.diary=Object.assign({},s.diary,{[s.act]:t}); codex.diaries=(codex.diaries||[]).concat([{act:s.act,title:s.ending,text:t}]).slice(-12); save(); animate=false; render() }
   catch(e){ if(btn){btn.disabled=false;btn.textContent='다시 시도 · '+e.message.slice(0,40)} }

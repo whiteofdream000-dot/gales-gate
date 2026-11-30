@@ -358,16 +358,16 @@ const ITEMUSE=[
  ['와인',['talk'],3,1,'와인 한 병을 꺼내 분위기를 푼다'],
  ['비단 손수건',['talk'],3,1,'비단 손수건을 정중히 건넨다'],
  ['향수병',['talk','sneak'],3,1,'향수를 뿌려 정신을 흐린다'],
- ['고블린 부락 지도',['sneak'],3,0,'고블린 부락 지도를 펼친다'],
- ['몰의 지도',['sneak'],3,0,'몰의 지도에서 샛길을 찾는다'],
- ['도시 지도',['sneak'],3,0,'도시 지도에서 뒷골목을 찾는다'],
+ ['고블린 부락 지도',['sneak'],3,0,'고블린 부락 지도를 펼친다',[1]],
+ ['몰의 지도',['sneak'],3,0,'몰의 지도에서 샛길을 찾는다',[1]],
+ ['도시 지도',['sneak'],3,0,'도시 지도에서 뒷골목을 찾는다',[3]],
  ['양치기의 방울',['talk','magic'],3,1,'양치기의 방울을 흔든다']
 ];
-const CATS={fight:['레이젤','카를라크','윌','아다만틴 갑옷','라샌더의 피','기스양키 반판 갑옷','애도의 서리','분노','레이젤의 검술'],talk:['낭만주의자','강력한 직감','하퍼의 친구','교활함','리빙턴의 감사'],magic:['위저드','마법적 재능','고대 네더릴 지식','미스트라의 메아리','사령술'],sneak:['아스타리온','교활함','도시 지도','몰의 지도','강력한 직감']};
+const CATS={fight:['레이젤','카를라크','윌','아다만틴 갑옷','라샌더의 피','기스양키 반판 갑옷','애도의 서리','분노','레이젤의 검술'],talk:['낭만주의자','강력한 직감','하퍼의 친구','교활함','리빙턴의 감사'],magic:['위저드','마법적 재능','고대 네더릴 지식','미스트라의 메아리','사령술'],sneak:['아스타리온','교활함','강력한 직감']};
 const catOf=c=>{const b=(c.dice&&c.dice.b)||[];return Object.keys(CATS).filter(k=>b.some(x=>CATS[k].includes(x)))};
 function withItems(cs){ if(!s) return cs; const out=[]; let n=0; const used=new Set(cs.flatMap(c=>c.req?[].concat(c.req):[]));
   for(const c of cs){ out.push(c); if(!c.dice||c.useItem||n>=3) continue; const cats=catOf(c); if(!cats.length) continue;
-    const opts=ITEMUSE.filter(([k,cs2])=>has(k)&&!used.has(k)&&cs2.some(x=>cats.includes(x))&&!(c.dice.b||[]).includes(k)).sort((a,b)=>b[2]-a[2]).slice(0,1);
+    const opts=ITEMUSE.filter(([k,cs2,,,,acts])=>has(k)&&(!acts||acts.includes(s.act))&&!used.has(k)&&cs2.some(x=>cats.includes(x))&&!(c.dice.b||[]).includes(k)).sort((a,b)=>b[2]-a[2]).slice(0,1);
     for(const [k,,v,cons,verb] of opts){ used.add(k); n++; const base=c.dice.dc;
       out.push(Object.assign({},c,{l:`${verb} · ${c.l}`,tag:`${k}${cons?' 소모':''}`,useItem:k,consume:!!cons,dice:Object.assign({},c.dice,{dc:()=>(typeof base==='function'?base():base)-v})})) } }
   return out }
@@ -604,7 +604,7 @@ function render(){
       html=`<div class="page"><figure class="fig in">${scene(s.endImg||'camp')}</figure><p class="loc">〈${fin?'최종장':(s.act>100?'아스타리온 '+(s.act-100):s.act)+'막 종료'} · ${s.ending}〉</p><div class="story">${PH(keyL.join('\n\n'))}</div>${moreL.length?`<details class="endmore"><summary>${fin?'그 밖의 이야기':'이번 막에 있었던 일'} ${moreL.length}가지</summary><ul>${moreL.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>`:''}${s.diary&&s.diary[s.act]?`<p class="loc" style="margin-top:28px">〈${fin?'게일의 후일담':s.pov==='ast'?'아무도 모르는 메모':'게일의 일기'}〉</p><div class="story diary">${diaryHTML(s.diary[s.act])}</div>${aiOn()?'<button class="rewrite" id="diary">일기 다시 쓰기</button>':''}`:''}${fin&&s.astLetter?`<p class="loc" style="margin-top:28px">〈아스타리온의 편지〉</p><figure class="fig in">${scene('astletter')}</figure><div class="story diary letter">${diaryHTML(s.astLetter)}</div>${aiOn()?'<button class="rewrite" id="letter">편지 다시 받기</button>':''}`:''}
       <div class="fx">${rewardHTML()}<div>겪은 사건 ${s.seen.length}개 · ${s.page}쪽 · 모은 능력·물건 ${Object.keys(s.tags).length}개 · 동료 ${s.party.length-1}명</div><div>남은 체력 ${s.hp}/${s.maxHp} · 오브 불안정 ${s.orb}/${ORB_MAX} · 발견한 엔딩 ${codex.endings.length}개</div></div></div>
       <div class="choices wait">${aiOn()&&!(s.diary&&s.diary[s.act])?`<button class="ch go" id="diary">${fin?'여섯 달 뒤, 게일의 후일담':s.pov==='ast'?'아무도 모르는 메모를 쓴다':'게일의 일기를 펼친다'}</button>`:''}${fin&&aiOn()&&!s.astLetter&&((s.rstage||0)>0||s.flags.astMem)?'<button class="ch go" id="letter">아스타리온의 편지를 뜯어 본다</button>':''}${fin?'':`<button class="ch go" id="nextact" ${nextAct?'':'disabled'}>${nextAct?`${s.act%100+1}막으로`:`${s.act%100+1}막 준비 중`}</button>`}<button class="ch go" id="again">새 회차 시작</button></div>`;
-      after=()=>{ $('#again').onclick=()=>newGame(!!(s&&s.hard),s&&s.pov); const dy=$('#diary'); if(dy) dy.onclick=writeDiary; const lt=$('#letter'); if(lt) lt.onclick=writeLetter; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.coinGain=0;s.newAch=[];s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
+      after=()=>{ $('#again').onclick=()=>newGame(!!(s&&s.hard),s&&s.pov); const dy=$('#diary'); if(dy) dy.onclick=writeDiary; const lt=$('#letter'); if(lt) lt.onclick=writeLetter; if(nextAct) $('#nextact').onclick=()=>{s.act++;s.prog=0;s.coinGain=0;s.newAch=[]; for(const k of (s.act%100===2?['고블린 부락 지도','몰의 지도','낡은 열쇠']:s.act%100===3?['달오름 탑 통행증','달빛 랜턴']:[])) if(s.tags[k]) delete s.tags[k];s.hp=s.maxHp;s.seen=[];s.last={};s.log=[];go()} };
     }
     m.innerHTML=html+'<div class="tailpad"></div>'; after(); scrollTo(0,0);
     const chs=m.querySelector('.choices'); dock(chs);

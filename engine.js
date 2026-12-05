@@ -377,6 +377,15 @@ const choicesOf = n => withItems(typeof n.ch==='function' ? n.ch() : (n.ch||[]))
 const reqs = c => c.req ? [].concat(c.req) : [];
 const usable = c => reqs(c).every(has) && (!c.need || c.need()) && (!c.ok || c.ok());
 const bonusOf = c => c.dice.b.filter(has);
+function modOf(c){
+  const H=s.hard, bon=bonusOf(c);
+  const eq=Object.values(EQ()).filter(k=>(EQUIP[k]||{}).dice).map(k=>[k,EQUIP[k].dice]);
+  const st=Object.entries(DICE).filter(([k])=>has(k));
+  const tb=bon.filter(k=>MATES[k]&&k!=='타라').map(k=>[k+' 신뢰',trustBonus(k)]).filter(x=>x[1]>0);
+  const sum=a=>a.reduce((x,[,v])=>x+v,0), cap=(v,m)=>Math.max(Math.min(v,m),Math.min(v,0));
+  const parts=[['동료',bon.length?Math.min((H?2:3)+(bon.length-1),H?3:4):0],['장비',cap(sum(eq),H?3:4)],['축복',cap(sum(st),H?3:4)],['신뢰',cap(sum(tb),H?2:3)]].filter(x=>x[1]);
+  return {mod:sum(parts),parts,names:bon.concat(eq.map(x=>x[0]),st.map(x=>x[0]),tb.map(x=>x[0]))};
+}
 const dcOf = c => (typeof c.dice.dc==='function'?c.dice.dc():c.dice.dc)+(A().dcUp||0)+(s&&s.hard?4:0);
 
 function choose(i){
@@ -385,11 +394,9 @@ function choose(i){
   fx=[]; pendingImg=null; let ok=true, roll=null;
   if(c.useItem){ if(c.consume) lose(c.useItem); fx.push(['down',`${c.useItem}${c.consume?'을(를) 썼다':' 활용'}`]) }
   if(c.dice){
-    const d=1+Math.floor(Math.random()*20), bon=bonusOf(c), extra=Object.entries(DICE).filter(([k])=>has(k)).concat(Object.values(EQ()).filter(k=>(EQUIP[k]||{}).dice).map(k=>[k,EQUIP[k].dice]));
-    const tb=bon.filter(k=>MATES[k]&&k!=='타라').map(k=>[k+' 신뢰',trustBonus(k)]).filter(x=>x[1]>0); extra.push(...tb);
-    const H=s.hard, bsum=bon.length?Math.min((H?2:3)+(bon.length-1),H?3:5):0, xsum=Math.min(extra.reduce((a,[,v])=>a+v,0),H?2:3), mod=bsum+xsum, dc=dcOf(c);
+    const d=1+Math.floor(Math.random()*20), M=modOf(c), mod=M.mod, dc=dcOf(c);
     ok = d===20 || (d!==1 && d+mod>=dc);
-    roll={d,mod,dc,ok,bon:bon.concat(extra.map(([k])=>k))};
+    roll={d,mod,dc,ok,bon:M.parts.map(([k,v])=>`${k} ${v>0?'+':''}${v}`)};
     for(const k of ONESHOT) if(has(k)){ s.tags[k]=0; delete s.tags[k]; fx.push(['down',`${k} 소진`]) }
   }
   let text=c.run?c.run(ok):'';
@@ -546,7 +553,7 @@ function drawRecent(){
 }
 function blockHTML(b,cur,anim){
   const R=b.roll;
-  const rl=R?`<div class="roll">d20 ${R.d}${R.mod?` + ${R.mod}`:''} = ${R.d+R.mod} / DC ${R.dc} · ${R.d===20?'대성공':R.d===1?'대실패':R.ok?'성공':'실패'}${R.bon.length?` <small>(${R.bon.join(', ')})</small>`:''}</div>`:'';
+  const rl=R?`<div class="roll">d20 ${R.d}${R.mod?` ${R.mod>0?'+':'−'} ${Math.abs(R.mod)}`:''} = ${R.d+R.mod} / DC ${R.dc} · ${R.d===20?'대성공':R.d===1?'대실패':R.ok?'성공':'실패'}${R.bon.length?` <small>(${R.bon.join(', ')})</small>`:''}</div>`:'';
   const pre=b.pre?`<div class="pre"><div class="was">${esc(b.pre)}</div>${rl}${b.fx.map(([k,t])=>`<div class="${k}">${esc(t)}</div>`).join('')}</div>`:'';
   const fig=b.img?`<figure class="fig${anim?'':' in'}">${scene(b.img)}</figure>`:'';
   const ps=(b.text||'').split('\n\n').filter(Boolean);
@@ -620,7 +627,7 @@ function render(){
   let chs='';
   if(v.node){
     const cs=choicesOf(nodeOf(e,v.node));
-    chs=cs.map((c,i)=>{if(c.hide&&c.hide())return '';const tags=c.tag?[].concat(c.tag):reqs(c);const u=usable(c);const b=c.dice?bonusOf(c):[];return `<button class="ch" data-i="${i}" ${u?'':'disabled'}>${tags.map(t=>`<span class="tag">${t}</span>`).join('')}${esc(c.l)}${c.dice?`<span class="dc">판정 DC ${dcOf(c)}${b.length?` · ${b.join(', ')}`:''}</span>`:''}</button>`}).join('');
+    chs=cs.map((c,i)=>{if(c.hide&&c.hide())return '';const tags=c.tag?[].concat(c.tag):reqs(c);const u=usable(c);const M=c.dice?modOf(c):null;return `<button class="ch" data-i="${i}" ${u?'':'disabled'}>${tags.map(t=>`<span class="tag">${t}</span>`).join('')}${esc(c.l)}${c.dice?`<span class="dc">판정 DC ${dcOf(c)}${M.mod?` · 보정 ${M.mod>0?'+':''}${M.mod} (${M.parts.map(([k,v])=>k+' '+(v>0?'+':'')+v).join(', ')})`:''}</span>`:''}</button>`}).join('');
   } else chs=`<button class="ch go" id="cont">${v.dead?'…':(e.leave||'계속')}</button>`;
   const prevY=scrollY;
   const blocks=s.log.map((b,i)=>blockHTML(b,i===s.log.length-1,anim&&i===s.log.length-1)).join('');
